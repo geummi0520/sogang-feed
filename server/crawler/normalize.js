@@ -5,19 +5,29 @@ const EXCERPT_MAX = 500;
 const SEARCHABLE_MAX = 3000;
 const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 
-// 제목 속 마감 표기 원문. 예: "~12/28(월)", "~12.22", "~12/18(금) 18:00". 날짜로 변환하지 않는다.
-const DEADLINE_RE = /~\s*\d{1,2}\s*[./]\s*\d{1,2}\.?(?:\s*\([^)]{1,3}\))?(?:\s*\d{1,2}:\d{2})?/;
+// 제목 속 마감 표기 원문(spec F-08 마감 표기 처리). 날짜로 변환하지 않는다.
+// 예: "~12/28(월)", "~12.22", "~12/18(금) 18:00", "~26.12.27", 기간이면 시작일까지 "12/7~12/20",
+//     물결 없이 "마감"을 붙인 "1/15 마감"(대표 홈페이지 장학공지에 많음).
+// "12/16(수) 개최"처럼 물결·마감 없는 날짜는 행사일이라 잡지 않는다. "(12/1~)"처럼 끝이 없는 것도 제외.
+const MD = String.raw`(?:\d{2,4}\s*[./]\s*)?\d{1,2}\s*[./]\s*\d{1,2}\.?(?:\s*\([^)]{1,3}\))?(?:\s*\d{1,2}:\d{2})?`;
+const DEADLINE_RES = [
+  new RegExp(String.raw`(?:${MD}\s*)?[~～]\s*${MD}`),
+  new RegExp(String.raw`${MD}\s*마감`),
+];
 
 function extractDeadline(title) {
-  const m = (title || '').match(DEADLINE_RE);
-  return m ? m[0].replace(/\s+/g, ' ').trim() : null;
+  for (const re of DEADLINE_RES) {
+    const m = (title || '').match(re);
+    if (m) return m[0].replace(/\s+/g, ' ').trim();
+  }
+  return null;
 }
 
-// "YYYY-MM-DD" -> 한국시간 자정 기준 Date
+// "YYYY-MM-DD" 또는 "YYYY-MM-DD HH:mm:ss" -> 한국시간 기준 Date(시각 없으면 자정)
 function parseKstDate(text) {
-  const m = (text || '').match(/^(\d{4})[-.](\d{2})[-.](\d{2})$/);
+  const m = (text || '').match(/^(\d{4})[-.](\d{2})[-.](\d{2})(?: (\d{2}):(\d{2}):(\d{2}))?$/);
   if (!m) return null;
-  const d = new Date(`${m[1]}-${m[2]}-${m[3]}T00:00:00+09:00`);
+  const d = new Date(`${m[1]}-${m[2]}-${m[3]}T${m[4] || '00'}:${m[5] || '00'}:${m[6] || '00'}+09:00`);
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
@@ -30,7 +40,7 @@ function isAllowedUrl(url, allowedHosts) {
   }
 }
 
-// bodyText: 상세 평문(없으면 undefined -> excerpt/searchableText를 건드리지 않음)
+// bodyText: 이번에 받은 상세 평문(없으면 undefined -> excerpt/searchableText를 건드리지 않음)
 function normalizeNotice(sourceId, raw, { allowedHosts, bodyText, now = new Date() }) {
   const title = (raw.title || '').replace(/\s+/g, ' ').trim();
   const date = parseKstDate(raw.dateText);
@@ -56,9 +66,10 @@ function normalizeNotice(sourceId, raw, { allowedHosts, bodyText, now = new Date
     doc.excerpt = oneLine.slice(0, EXCERPT_MAX);
     // 상세를 받았으면 빈 문자열이라도 저장(이미지만 있는 공지). null = 아직 상세 미확보.
     doc.searchableText = plain.slice(0, SEARCHABLE_MAX);
-    doc.tags = makeTags(`${title}\n${plain}`);
   }
-  // bodyText가 없으면 excerpt/searchableText/tags를 넣지 않는다(기존 값 유지).
+  // 태그는 제목으로만, 매번 다시 계산 -> 사전을 바꾸면 기존 공지에도 반영된다.
+  // 본문까지 보면 "휴학생 불가"(학사), "성적 증명서"(학사), 링크의 careers(취업) 같은 오탐이 많았다(12/23 확인).
+  doc.tags = makeTags(title);
   return doc;
 }
 

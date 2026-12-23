@@ -1,11 +1,11 @@
 // F-01 수집 실행: 출처별 어댑터 -> 정규화 -> upsert -> sources 상태 갱신
 const Notice = require('../models/Notice');
 const Source = require('../models/Source');
-const { makeTags } = require('../algorithms/tagger');
 const { normalizeNotice } = require('../crawler/normalize');
 const computingHtml = require('../crawler/adapters/computingHtml');
+const sogangJson = require('../crawler/adapters/sogangJson');
 
-const ADAPTERS = { computingHtml };
+const ADAPTERS = { computingHtml, sogangJson };
 
 let running = false; // 겹치는 실행 방지
 
@@ -36,7 +36,7 @@ async function crawlSource(source, { pages, log = console.log } = {}) {
   let detailErrors = 0;
   for (const r of needDetail) {
     try {
-      bodyById.set(r.originId, await adapter.fetchDetailText(r.url));
+      bodyById.set(r.originId, await adapter.fetchDetailText(r.url, r, cfg));
     } catch (e) {
       detailErrors++;
       log(`  [${source._id}] 상세 실패 ${r.originId}: ${e.message}`);
@@ -58,8 +58,9 @@ async function crawlSource(source, { pages, log = console.log } = {}) {
       continue;
     }
     const update = { $set: doc };
-    if (!('tags' in doc)) {
-      update.$setOnInsert = { tags: makeTags(doc.title), excerpt: '', searchableText: null };
+    if (!('excerpt' in doc)) {
+      // 상세를 못 받은 신규 공지: 다음 실행에서 다시 상세 요청(searchableText null)
+      update.$setOnInsert = { excerpt: '', searchableText: null };
     }
     ops.push({
       updateOne: { filter: { source: doc.source, originId: doc.originId }, update, upsert: true },
