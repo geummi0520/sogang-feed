@@ -1,7 +1,8 @@
-// 서버 시작: DB 연결 후 listen. (수집은 하지 않는다 — npm run crawl 또는 스케줄러로 별도 실행)
-const { PORT } = require('./config/env');
+// 서버 시작: DB 연결 후 listen. 수집은 CRAWL_CRON/CRAWL_ON_START를 설정했을 때만 스케줄러가 한다.
+const { PORT, CRAWL_CRON, CRAWL_ON_START, CRAWL_PAGES } = require('./config/env');
 const { connectDB } = require('./config/db');
 const { createApp } = require('./app');
+const { startScheduler } = require('./crawler/scheduler');
 
 (async () => {
   try {
@@ -10,5 +11,8 @@ const { createApp } = require('./app');
     console.error('DB 연결 실패:', e.message);
     process.exit(1);
   }
-  createApp().listen(PORT, () => console.log(`서강피드 서버: http://localhost:${PORT}`));
+  createApp().listen(PORT, () => {
+    console.log(`서강피드 서버: http://localhost:${PORT}`);
+    startScheduler({ cronExpr: CRAWL_CRON, onStart: CRAWL_ON_START, pages: CRAWL_PAGES });
+  });
 })();

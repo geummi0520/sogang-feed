@@ -6,4 +6,10 @@ module.exports = {
   MONGODB_URI: process.env.MONGODB_URI || '',
   SESSION_SECRET: process.env.SESSION_SECRET || '',
   PORT: Number(process.env.PORT) || 3000,
+  // 정기 수집: 비어 있으면 끔. 예) "0 */3 * * *" = 3시간마다(KST)
+  CRAWL_CRON: (process.env.CRAWL_CRON || '').trim(),
+  // 1이면 서버 시작 직후 한 번 수집(배포 확인용)
+  CRAWL_ON_START: process.env.CRAWL_ON_START === '1',
+  // 정기 수집 페이지 수(spec 2.4: 최신 1~2페이지)
+  CRAWL_PAGES: Number(process.env.CRAWL_PAGES) || 2,
 };

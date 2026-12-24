@@ -24,5 +24,8 @@
     "mongoose": "^9.13.6",
     "node-cron": "^4.6.0"
   },
-  "main": "index.js"
+  "main": "index.js",
+  "engines": {
+    "node": ">=22"
+  }
 }
