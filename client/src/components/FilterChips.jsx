@@ -1,0 +1,27 @@
+import { sourceMeta } from '../utils/sourceMeta';
+import PeriodToggle from './PeriodToggle';
+
+// 모바일·태블릿 상단: 가로로 넘기는 게시판 칩 + 기간.
+export default function FilterChips({ sources, selected, onToggle, onClear, period, onPeriod }) {
+  return (
+    <div className="filter-chips">
+      <div className="chip-row" role="group" aria-label="게시판">
+        <button type="button" className={`chip${selected.length === 0 ? ' is-active' : ''}`} onClick={onClear} aria-pressed={selected.length === 0}>
+          전체
+        </button>
+        {sources.map((s) => {
+          const on = selected.includes(s.id);
+          return (
+            <button key={s.id} type="button" className={`chip${on ? ' is-active' : ''}`} onClick={() => onToggle(s.id)} aria-pressed={on} title={s.name}>
+              {sourceMeta(s.id, s.name).chip}
+            </button>
+          );
+        })}
+      </div>
+      <div className="chip-period">
+        <span className="panel-label">기간</span>
+        <PeriodToggle value={period} onChange={onPeriod} />
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,12 @@
+{
+  "name": "sogang-feed",
+  "private": true,
+  "description": "서강피드 — 배포용 루트 스크립트 (Render: Build `npm run build`, Start `npm start`)",
+  "scripts": {
+    "build": "npm --prefix server install && npm --prefix client install --include=dev && npm --prefix client run build",
+    "start": "npm --prefix server start"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
