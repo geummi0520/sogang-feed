@@ -1,21 +1,36 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import SearchBar from './SearchBar';
-import { LogoMark } from './Icons';
+import { LogoMark, UserIcon } from './Icons';
+import { useAuth } from '../context/AuthContext';
+import { scrollToTop } from '../utils/scroll';
 
-// 로그인 연결 전: 회원가입·로그인 버튼은 자리만(F-03에서 연결).
 export default function Header() {
+  const { status } = useAuth();
+  const location = useLocation();
+  // 로그인 후 지금 보던 화면으로 돌아오게 현재 위치를 넘긴다
+  const from = { from: location.pathname + location.search };
   return (
     <header className="header">
       <div className="header-inner">
-        <Link to="/" className="logo">
+        <Link to="/" state={location.pathname === '/' ? null : { fresh: true }} className="logo" onClick={() => location.pathname === '/' && scrollToTop()}>
           <LogoMark />
           <span>서강피드</span>
         </Link>
         <SearchBar />
         <nav className="header-actions">
-          <Link to="/signup" className="btn btn-text hide-mobile">회원가입</Link>
-          <Link to="/login" className="btn btn-primary hide-mobile">로그인</Link>
-          <Link to="/login" className="header-login-mobile show-mobile">로그인</Link>
+          {status === 'user' && (
+            <Link to="/me" className="mypage-pill hide-mobile">
+              <span className="mypage-avatar"><UserIcon width={18} height={18} /></span>
+              마이페이지
+            </Link>
+          )}
+          {status === 'guest' && (
+            <>
+              <Link to="/signup" state={from} className="btn btn-text hide-mobile">회원가입</Link>
+              <Link to="/login" state={from} className="btn btn-primary hide-mobile">로그인</Link>
+              <Link to="/login" state={from} className="header-login-mobile show-mobile">로그인</Link>
+            </>
+          )}
         </nav>
       </div>
     </header>

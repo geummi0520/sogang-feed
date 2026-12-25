@@ -6,22 +6,25 @@ export class ApiError extends Error {
   }
 }
 
-async function request(path, { signal } = {}) {
+async function request(path, { signal, method = 'GET', body } = {}) {
   let res;
+  const headers = { Accept: 'application/json' };
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
   try {
-    res = await fetch(path, { signal, credentials: 'same-origin', headers: { Accept: 'application/json' } });
+    res = await fetch(path, { signal, method, headers, credentials: 'same-origin', body: body === undefined ? undefined : JSON.stringify(body) });
   } catch (e) {
     if (e.name === 'AbortError') throw e;
     throw new ApiError(0, '서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.');
   }
-  let body = null;
+  let data = null;
+  if (res.status === 204) return null;
   try {
-    body = await res.json();
+    data = await res.json();
   } catch {
     /* JSON이 아닌 응답 */
   }
-  if (!res.ok) throw new ApiError(res.status, body?.error || '요청을 처리하지 못했어요.');
-  return body;
+  if (!res.ok) throw new ApiError(res.status, data?.error || '요청을 처리하지 못했어요.');
+  return data;
 }
 
 export function fetchNotices({ q, sources, period, page = 1 }, opts) {
@@ -35,3 +38,9 @@ export function fetchNotices({ q, sources, period, page = 1 }, opts) {
 
 export const fetchNotice = (id, opts) => request(`/api/notices/${encodeURIComponent(id)}`, opts);
 export const fetchSources = (opts) => request('/api/sources', opts);
+
+// F-03 인증
+export const fetchMe = (opts) => request('/api/me', opts);
+export const signup = (username, password) => request('/api/auth/signup', { method: 'POST', body: { username, password } });
+export const login = (username, password) => request('/api/auth/login', { method: 'POST', body: { username, password } });
+export const logout = () => request('/api/auth/logout', { method: 'POST' });

@@ -10,47 +10,51 @@ export const saveScroll = (key, y) => {
 };
 
 const EMPTY = { items: [], total: 0, page: 0, hasMore: false };
+// appendedFrom: 더 보기로 새로 붙은 항목의 시작 위치(그 항목들만 살짝 페이드인). 목록을 새로 받으면 null.
+const BASE = { error: null, moreStatus: 'idle', refreshing: false, appendedFrom: null };
 
 export function useNoticeList(params) {
   const key = JSON.stringify(params);
-  const [state, setState] = useState(() => initial(key));
+  // 스크롤 복원은 이 화면에 처음 들어왔을 때(상세에서 돌아온 경우)의 조건에만 적용한다.
+  // 필터를 바꿔 예전 조건으로 돌아갔을 때 옛 스크롤 위치로 튀지 않게 하기 위함.
+  const mountKey = useRef(key);
+  const [state, setState] = useState(() => {
+    const hit = cache.get(key);
+    return hit ? { ...hit, ...BASE, status: 'ready' } : { ...EMPTY, ...BASE, status: 'loading' };
+  });
   const loadCtrl = useRef(null);
 
-  function initial(k) {
-    const hit = cache.get(k);
-    return hit ? { ...hit, status: 'ready', error: null, moreStatus: 'idle', restoredFrom: k } : { ...EMPTY, status: 'loading', error: null, moreStatus: 'idle' };
-  }
-
   // 조건이 바뀌면 1페이지부터 다시. 이전 요청은 취소해서 늦게 온 응답이 덮어쓰지 않게 한다.
+  // 불러오는 동안 이전 목록을 흐리게 남겨 둬서 페이지 높이가 갑자기 줄며 스크롤이 튀지 않게 한다.
   const reload = useCallback(() => {
     loadCtrl.current?.abort();
     const ctrl = new AbortController();
     loadCtrl.current = ctrl;
-    setState({ ...EMPTY, status: 'loading', error: null, moreStatus: 'idle' });
+    setState((s) =>
+      s.items.length ? { ...s, ...BASE, status: 'ready', refreshing: true } : { ...EMPTY, ...BASE, status: 'loading' }
+    );
     fetchNotices({ ...params, page: 1 }, { signal: ctrl.signal })
       .then((r) => {
         const next = { items: r.items, total: r.total, page: r.page, hasMore: r.hasMore };
         cache.set(key, { ...next, scrollY: 0 });
-        setState({ ...next, status: 'ready', error: null, moreStatus: 'idle' });
+        setState({ ...next, ...BASE, status: 'ready' });
       })
       .catch((e) => {
-        if (e.name !== 'AbortError') setState((s) => ({ ...s, status: 'error', error: e.message }));
+        if (e.name !== 'AbortError') setState({ ...EMPTY, ...BASE, status: 'error', error: e.message });
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
   useEffect(() => {
-    if (cache.has(key)) {
-      setState(initial(key));
-    } else {
-      reload();
-    }
+    const hit = cache.get(key);
+    if (hit) setState({ ...hit, ...BASE, status: 'ready' });
+    else reload();
     return () => loadCtrl.current?.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
   const loadMore = useCallback(() => {
-    if (state.moreStatus === 'loading' || !state.hasMore) return;
+    if (state.moreStatus === 'loading' || state.refreshing || !state.hasMore) return;
     const ctrl = new AbortController();
     loadCtrl.current = ctrl;
     setState((s) => ({ ...s, moreStatus: 'loading' }));
@@ -61,15 +65,15 @@ export function useNoticeList(params) {
           const items = [...s.items, ...r.items.filter((n) => !seen.has(n.id))];
           const next = { items, total: r.total, page: r.page, hasMore: r.hasMore };
           cache.set(key, { ...next, scrollY: cache.get(key)?.scrollY ?? 0 });
-          return { ...s, ...next, moreStatus: 'idle' };
+          return { ...s, ...next, moreStatus: 'idle', appendedFrom: s.items.length };
         });
       })
       .catch((e) => {
         if (e.name !== 'AbortError') setState((s) => ({ ...s, moreStatus: 'error' }));
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, state.page, state.hasMore, state.moreStatus]);
+  }, [key, state.page, state.hasMore, state.moreStatus, state.refreshing]);
 
-  const restoreY = state.restoredFrom === key ? cache.get(key)?.scrollY ?? 0 : 0;
+  const restoreY = key === mountKey.current ? cache.get(key)?.scrollY ?? 0 : 0;
   return { ...state, key, reload, loadMore, restoreY };
 }

@@ -1,0 +1,57 @@
+// F-03 회원가입·로그인·로그아웃
+const bcrypt = require('bcrypt');
+const User = require('../models/User');
+const Source = require('../models/Source');
+const { HttpError } = require('../utils/httpError');
+const { readCredentials } = require('../services/authValidation');
+
+const BCRYPT_ROUNDS = 10;
+const LOGIN_FAIL = '아이디 또는 비밀번호가 올바르지 않아요.';
+// 없는 아이디도 같은 시간만큼 비교해서 응답 시간으로 계정 존재 여부를 알 수 없게 한다
+const DUMMY_HASH = bcrypt.hashSync('dummy-password-for-timing', BCRYPT_ROUNDS);
+
+const promisify = (fn) => new Promise((resolve, reject) => fn((err) => (err ? reject(err) : resolve())));
+
+// 세션 고정 공격 방지: 로그인할 때 세션 ID를 새로 발급
+async function startSession(req, user) {
+  await promisify((cb) => req.session.regenerate(cb));
+  req.session.userId = String(user._id);
+  await promisify((cb) => req.session.save(cb));
+}
+
+const publicUser = (u) => ({ username: u.username });
+
+async function signup(req, res) {
+  const { username, password } = readCredentials(req.body, { strict: true });
+  if (await User.exists({ username })) throw new HttpError(409, '이미 사용 중인 아이디예요.');
+
+  // 가입 직후 구독 기본값 = 현재 활성 채널 전체(spec F-03)
+  const enabled = await Source.find({ enabled: true }).select('_id').lean();
+  const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
+  let user;
+  try {
+    user = await User.create({ username, passwordHash, subscriptions: enabled.map((s) => s._id), keywords: [], bookmarks: [] });
+  } catch (e) {
+    if (e.code === 11000) throw new HttpError(409, '이미 사용 중인 아이디예요.'); // 동시 가입 경합
+    throw e;
+  }
+  await startSession(req, user);
+  res.status(201).json({ user: publicUser(user) });
+}
+
+async function login(req, res) {
+  const { username, password } = readCredentials(req.body, { strict: false });
+  const user = await User.findOne({ username }).select('username passwordHash').lean();
+  const ok = await bcrypt.compare(password, user ? user.passwordHash : DUMMY_HASH);
+  if (!user || !ok) throw new HttpError(401, LOGIN_FAIL);
+  await startSession(req, user);
+  res.json({ user: publicUser(user) });
+}
+
+async function logout(req, res) {
+  await promisify((cb) => req.session.destroy(cb));
+  res.clearCookie('sf.sid', { httpOnly: true, sameSite: 'lax' });
+  res.status(204).end();
+}
+
+module.exports = { signup, login, logout };

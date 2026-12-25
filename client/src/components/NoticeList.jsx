@@ -17,18 +17,18 @@ function Skeleton() {
 }
 
 // 로딩 / 오류 / 결과 없음 / 목록 상태를 구분해서 보여준다(F-05).
-export default function NoticeList({ list, query, period, onAllPeriod }) {
-  const { status, items, total, hasMore, moreStatus, error, loadMore, reload } = list;
+export default function NoticeList({ ref, list, query, period, onAllPeriod }) {
+  const { status, items, total, hasMore, moreStatus, error, loadMore, reload, refreshing, appendedFrom } = list;
   const searching = Boolean(query);
   const meta =
-    status === 'loading'
+    status === 'loading' || refreshing
       ? '불러오는 중…'
       : status === 'error'
         ? ''
         : [searching && `‘${query}’`, periodLabel(period), `${total.toLocaleString()}건`].filter(Boolean).join(' · ');
 
   return (
-    <section className="card list-card" aria-busy={status === 'loading'}>
+    <section ref={ref} className="card list-card" aria-busy={status === 'loading' || refreshing}>
       <div className="card-head">
         <h2>{searching ? '검색 결과' : '전체 공지'}</h2>
         <span className="card-meta">{meta}</span>
@@ -44,7 +44,7 @@ export default function NoticeList({ list, query, period, onAllPeriod }) {
         </div>
       )}
 
-      {status === 'ready' && items.length === 0 && (
+      {status === 'ready' && !refreshing && items.length === 0 && (
         <div className="state-box">
           <span className="state-icon"><SearchIcon width={28} height={28} /></span>
           {searching ? (
@@ -71,12 +71,12 @@ export default function NoticeList({ list, query, period, onAllPeriod }) {
 
       {status === 'ready' && items.length > 0 && (
         <>
-          <ul className="notice-items">
-            {items.map((n) => (
-              <NoticeCard key={n.id} notice={n} query={query} />
+          <ul className={`notice-items${refreshing ? ' is-refreshing' : ''}`}>
+            {items.map((n, i) => (
+              <NoticeCard key={n.id} notice={n} query={query} appended={appendedFrom != null && i >= appendedFrom} />
             ))}
           </ul>
-          {hasMore && (
+          {hasMore && !refreshing && (
             <button type="button" className="more-btn" onClick={loadMore} disabled={moreStatus === 'loading'}>
               {moreStatus === 'loading' ? (
                 '불러오는 중…'

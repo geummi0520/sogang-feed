@@ -5,9 +5,9 @@ import { StarIcon } from './Icons';
 import { formatDate } from '../utils/format';
 
 // 북마크 버튼은 자리만(F-07에서 연결). 지금은 눌러도 상세로 이동하지 않게만 막는다.
-export default function NoticeCard({ notice, query }) {
+export default function NoticeCard({ notice, query, appended }) {
   return (
-    <li className="notice-card">
+    <li className={`notice-card${appended ? ' is-appended' : ''}`}>
       <Link to={`/notices/${notice.id}`} className="notice-link">
         <div className="badge-row">
           <SourceBadge source={notice.source} name={notice.sourceName} />

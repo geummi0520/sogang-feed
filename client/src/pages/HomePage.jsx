@@ -1,17 +1,23 @@
-import { useLayoutEffect, useMemo, useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import FilterPanel from '../components/FilterPanel';
 import FilterChips from '../components/FilterChips';
 import NoticeList from '../components/NoticeList';
 import SourceStatus from '../components/SourceStatus';
+import ScrollTopButton from '../components/ScrollTopButton';
 import { LoginBanner, ReminderSlot, RecommendSlot } from '../components/Placeholders';
 import { useSources } from '../hooks/useSources';
+import { useAuth } from '../context/AuthContext';
 import { useNoticeList, saveScroll } from '../hooks/useNoticeList';
 import { DEFAULT_PERIOD, PERIODS } from '../utils/format';
+import { scrollToElement, scrollToTop } from '../utils/scroll';
 
 // 검색 조건은 URL(?q=&sources=&period=)에 둔다 → 새로고침·공유·뒤로가기에도 유지.
 export default function HomePage() {
   const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const listRef = useRef(null);
   const q = (params.get('q') || '').trim();
   const rawPeriod = params.get('period');
   const period = PERIODS.some((p) => p.value === rawPeriod) ? rawPeriod : DEFAULT_PERIOD;
@@ -19,6 +25,7 @@ export default function HomePage() {
   const selected = useMemo(() => sourcesParam.split(',').filter(Boolean), [sourcesParam]);
 
   const { sources, status: sourcesStatus } = useSources();
+  const { status: authStatus } = useAuth();
   const listParams = useMemo(() => ({ q, sources: selected, period }), [q, selected, period]);
   const list = useNoticeList(listParams);
 
@@ -31,37 +38,66 @@ export default function HomePage() {
   const toggle = (id) => setSelected(selected.includes(id) ? selected.filter((s) => s !== id) : [...selected, id]);
   const setPeriod = (v) => update((p) => (v === DEFAULT_PERIOD ? p.delete('period') : p.set('period', v)));
 
-  // 상세에서 돌아왔을 때 스크롤 복원, 떠날 때 위치 저장
-  const restored = useRef(null);
+  // 상세에서 돌아왔을 때 스크롤 복원(처음 들어올 때 한 번만), 화면을 떠날 때 위치 저장
+  const restored = useRef(false);
   useLayoutEffect(() => {
-    if (list.status === 'ready' && list.restoreY && restored.current !== list.key) {
-      restored.current = list.key;
-      window.scrollTo(0, list.restoreY);
+    if (!restored.current && list.status === 'ready' && !list.refreshing) {
+      restored.current = true;
+      if (location.state?.fresh) {
+        window.scrollTo(0, 0);
+        // 표시를 지워 둔다(남아 있으면 나중에 상세에서 돌아올 때 복원 대신 맨 위로 가 버림)
+        navigate(location.pathname + location.search, { replace: true, state: null });
+      } else if (list.restoreY) window.scrollTo(0, list.restoreY);
     }
-  }, [list.status, list.key, list.restoreY]);
-  useLayoutEffect(() => {
-    const k = list.key;
-    return () => saveScroll(k, window.scrollY);
-  }, [list.key]);
+  }, [list.status, list.refreshing, list.restoreY, location, navigate]);
+  const keyRef = useRef(list.key);
+  keyRef.current = list.key;
+  useLayoutEffect(() => () => saveScroll(keyRef.current, window.scrollY), []);
 
   const filterProps = { sources, selected, onToggle: toggle, onClear: () => setSelected([]), period, onPeriod: setPeriod };
+  // 조건을 바꾸면 새 목록을 처음부터 보이게 스크롤을 옮긴다.
+  // 데스크톱 좌측 필터: 페이지 맨 위로 / 모바일 칩: 칩 바로 아래 목록 시작 위치로(칩이 목록 바로 위라 맨 위까지 갈 필요 없음)
+  const toList = () => scrollToElement(listRef.current);
+  const withScroll = (fn, scroll) => (...args) => { fn(...args); scroll(); };
+  const panelProps = {
+    ...filterProps,
+    onToggle: withScroll(toggle, scrollToTop),
+    onClear: withScroll(() => setSelected([]), scrollToTop),
+    onPeriod: withScroll(setPeriod, scrollToTop),
+  };
+  const chipProps = {
+    ...filterProps,
+    onToggle: withScroll(toggle, toList),
+    onClear: withScroll(() => setSelected([]), toList),
+    onPeriod: withScroll(setPeriod, toList),
+  };
+
+  // 검색어가 바뀌면 결과 처음부터(첫 진입 제외)
+  const prevQ = useRef(q);
+  useEffect(() => {
+    if (prevQ.current !== q) {
+      prevQ.current = q;
+      scrollToTop();
+    }
+  }, [q]);
 
   return (
     <main className="page home">
       <div className="home-left">
-        <FilterPanel {...filterProps} />
+        <FilterPanel {...panelProps} />
       </div>
       <div className="home-main">
         {/* 검색 중에는 안내·리마인더를 숨기고 결과를 먼저 보여준다(spec 5장) */}
-        {!q && <LoginBanner />}
-        {!q && <ReminderSlot />}
-        <FilterChips {...filterProps} />
-        <NoticeList list={list} query={q} period={period} onAllPeriod={() => setPeriod('all')} />
+        {!q && authStatus === 'guest' && <LoginBanner />}
+        {!q && authStatus === 'user' && <ReminderSlot />}
+        <FilterChips {...chipProps} />
+        <NoticeList ref={listRef} list={list} query={q} period={period} onAllPeriod={() => setPeriod('all')} />
       </div>
       <div className="home-right">
-        {!q && <RecommendSlot />}
+        {!q && <RecommendSlot loggedIn={authStatus === 'user'} />}
         <SourceStatus sources={sources} status={sourcesStatus} />
       </div>
+      <ScrollTopButton targetRef={listRef} />
     </main>
   );
 }

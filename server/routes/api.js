@@ -2,12 +2,24 @@ const express = require('express');
 const { listNotices, getNotice } = require('../controllers/noticesController');
 const { listSources } = require('../controllers/sourcesController');
 const { health } = require('../controllers/healthController');
+const { signup, login, logout } = require('../controllers/authController');
+const { getMe } = require('../controllers/meController');
+const { requireAuth } = require('../middleware/requireAuth');
+const { rateLimit } = require('../middleware/rateLimit');
 
 const router = express.Router();
+const MIN = 60 * 1000;
+const loginLimit = rateLimit({ windowMs: 15 * MIN, max: 20, message: '로그인 시도가 너무 많아요. 잠시 후 다시 시도해 주세요.' });
+const signupLimit = rateLimit({ windowMs: 60 * MIN, max: 10, message: '회원가입 요청이 너무 많아요. 잠시 후 다시 시도해 주세요.' });
 
 router.get('/health', health);
 router.get('/notices', listNotices);
 router.get('/notices/:id', getNotice);
 router.get('/sources', listSources);
+
+router.post('/auth/signup', signupLimit, signup);
+router.post('/auth/login', loginLimit, login);
+router.post('/auth/logout', requireAuth, logout);
+router.get('/me', requireAuth, getMe);
 
 module.exports = router;

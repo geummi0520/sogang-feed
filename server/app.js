@@ -4,13 +4,19 @@ const path = require('path');
 const fs = require('fs');
 const apiRouter = require('./routes/api');
 const { apiNotFound, errorHandler } = require('./middleware/errorHandler');
+const { sameOrigin } = require('./middleware/sameOrigin');
+const { createSession } = require('./middleware/session');
 
-function createApp() {
+// withSession: DB 연결 후 세션 저장소(connect-mongo)를 붙인다. 단위 테스트에서는 끌 수 있다.
+function createApp({ withSession = true } = {}) {
   const app = express();
   app.disable('x-powered-by');
+  app.set('trust proxy', 1); // Render 프록시 뒤: HTTPS 판단(Secure 쿠키)·요청 IP(요청 제한)
   app.set('query parser', 'simple'); // ?a[b]=1 같은 객체 쿼리를 만들지 않는다
   app.use(express.json({ limit: '20kb' }));
 
+  app.use('/api', sameOrigin);
+  if (withSession) app.use('/api', createSession());
   app.use('/api', apiRouter);
   app.use('/api', apiNotFound);
 
