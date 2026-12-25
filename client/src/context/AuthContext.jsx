@@ -25,8 +25,8 @@ export function AuthProvider({ children }) {
     refresh();
   }, [refresh]);
 
-  const login = useCallback(async (username, password) => {
-    await api.login(username, password);
+  const login = useCallback(async (username, password, remember = false) => {
+    await api.login(username, password, remember);
     return refresh();
   }, [refresh]);
 

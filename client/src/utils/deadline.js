@@ -17,3 +17,13 @@ export function deadlineStatus(deadline, now = Date.now()) {
   const d = new Date(t + KST_MS);
   return { kind: 'later', label: `${d.getUTCMonth() + 1}/${d.getUTCDate()} 마감`, closed: false };
 }
+
+// 마감 시각 → "12/28 17:00 마감" (한국 시간, 날짜만 있으면(23:59:59) 시각 생략)
+export function deadlineDateText(deadline) {
+  if (!deadline) return '';
+  const t = new Date(deadline).getTime();
+  if (Number.isNaN(t)) return '';
+  const d = new Date(t + KST_MS);
+  const hm = d.getUTCSeconds() === 59 ? '' : ` ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
+  return `${d.getUTCMonth() + 1}/${d.getUTCDate()}${hm} 마감`;
+}

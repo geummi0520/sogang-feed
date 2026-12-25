@@ -2,7 +2,6 @@ import { useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import { SourceBadge, DeadlineBadge } from './Badges';
 import { CloseIcon } from './Icons';
-import { topReason } from '../utils/recommendReason';
 
 // 키워드 등록 안내를 닫으면 이 브라우저에서 그 계정에는 다시 띄우지 않는다.
 // 데스크톱 카드·모바일 카드가 같은 값을 보도록 localStorage + 구독자 목록으로 공유한다.
@@ -91,7 +90,6 @@ export default function RecommendSide({ me, rec, variant = 'side' }) {
               <Link to={`/notices/${n.id}`}>
                 <span className="badge-row"><SourceBadge source={n.source} name={n.sourceName} /><DeadlineBadge deadline={n.deadline} raw={n.deadlineRaw} /></span>
                 <span className="side-rec-title">{n.title}</span>
-                <span className="side-rec-reason">{topReason(n.reasons)}</span>
               </Link>
             </li>
           ))}

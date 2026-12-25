@@ -52,11 +52,9 @@ function DeadlineBox({ deadline }) {
   const time = kst.getUTCSeconds() === 59 ? '' : ` ${kst.toISOString().slice(11, 16)}`;
   return (
     <div className="deadline-box">
-      <div>
-        <p className="deadline-label">마감</p>
-        <p className="deadline-value">{formatDateWithWeekday(ymd)}{time}</p>
-      </div>
-      <p className="deadline-dday">{st.kind === 'today' ? '오늘' : st.label}</p>
+      <span className="deadline-dday">{st.kind === 'today' ? '오늘' : st.label}</span>
+      <span className="deadline-label">마감</span>
+      <span className="deadline-value">{formatDateWithWeekday(ymd)}{time}</span>
     </div>
   );
 }
