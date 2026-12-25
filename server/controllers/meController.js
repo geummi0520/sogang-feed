@@ -1,10 +1,13 @@
 // GET /api/me — 내 기본 정보(비밀번호 해시·세션 정보는 넣지 않는다)
 // PUT /api/me/subscriptions — 구독 게시판 변경(F-04)
+// PUT /api/me/keywords — 관심 키워드 변경(F-09)
 const User = require('../models/User');
 const { HttpError } = require('../utils/httpError');
 const { loadSources } = require('../services/sourceCatalog');
 
 const MAX_SOURCES = 50;
+const MAX_KEYWORDS = 10;
+const KEYWORD_MAX_LEN = 30;
 
 function getMe(req, res) {
   const u = req.user;
@@ -32,4 +35,23 @@ async function putSubscriptions(req, res) {
   res.json({ subscriptions: unique });
 }
 
-module.exports = { getMe, putSubscriptions };
+// PUT /api/me/keywords — 관심 키워드(F-09): 최대 10개, 1~30자, 앞뒤·연속 공백 정리, 영문 소문자, 중복 제거
+function normalizeKeyword(k) {
+  return k.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+async function putKeywords(req, res) {
+  const list = req.body?.keywords;
+  if (!Array.isArray(list) || list.length > 50 || !list.every((k) => typeof k === 'string')) {
+    throw new HttpError(400, 'keywords는 문자열 배열이어야 합니다.');
+  }
+  const unique = [...new Set(list.map(normalizeKeyword).filter(Boolean))];
+  const tooLong = unique.find((k) => [...k].length > KEYWORD_MAX_LEN);
+  if (tooLong) throw new HttpError(400, `키워드는 ${KEYWORD_MAX_LEN}자 이하로 입력해 주세요.`);
+  if (unique.length > MAX_KEYWORDS) throw new HttpError(400, `관심 키워드는 최대 ${MAX_KEYWORDS}개까지 등록할 수 있어요.`);
+
+  await User.updateOne({ _id: req.user._id }, { $set: { keywords: unique } });
+  res.json({ keywords: unique });
+}
+
+module.exports = { getMe, putSubscriptions, putKeywords, normalizeKeyword };

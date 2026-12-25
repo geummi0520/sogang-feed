@@ -4,7 +4,7 @@ const { addBookmark, removeBookmark, listBookmarks } = require('../controllers/b
 const { listSources } = require('../controllers/sourcesController');
 const { health } = require('../controllers/healthController');
 const { signup, login, logout } = require('../controllers/authController');
-const { getMe, putSubscriptions } = require('../controllers/meController');
+const { getMe, putSubscriptions, putKeywords } = require('../controllers/meController');
 const { requireAuth } = require('../middleware/requireAuth');
 const { rateLimit } = require('../middleware/rateLimit');
 
@@ -24,6 +24,7 @@ router.post('/auth/login', loginLimit, login);
 router.post('/auth/logout', requireAuth, logout);
 router.get('/me', requireAuth, getMe);
 router.put('/me/subscriptions', requireAuth, putSubscriptions);
+router.put('/me/keywords', requireAuth, putKeywords);
 router.get('/me/bookmarks', requireAuth, listBookmarks);
 router.post('/me/bookmarks/:noticeId', requireAuth, addBookmark);
 router.delete('/me/bookmarks/:noticeId', requireAuth, removeBookmark);

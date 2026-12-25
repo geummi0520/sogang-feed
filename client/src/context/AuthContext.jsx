@@ -51,9 +51,16 @@ export function AuthProvider({ children }) {
     return r.subscriptions;
   }, []);
 
+  // 관심 키워드 변경(F-09)
+  const saveKeywords = useCallback(async (keywords) => {
+    const r = await api.putKeywords(keywords);
+    setState((s) => (s.me ? { ...s, me: { ...s.me, keywords: r.keywords } } : s));
+    return r.keywords;
+  }, []);
+
   const value = useMemo(
-    () => ({ ...state, refresh, login, signup, logout, saveSubscriptions }),
-    [state, refresh, login, signup, logout, saveSubscriptions]
+    () => ({ ...state, refresh, login, signup, logout, saveSubscriptions, saveKeywords }),
+    [state, refresh, login, signup, logout, saveSubscriptions, saveKeywords]
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

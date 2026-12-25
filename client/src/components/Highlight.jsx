@@ -1,9 +1,18 @@
-// 검색어와 일치하는 부분을 <mark>로 강조(대소문자 무시, 특수문자는 글자 그대로).
-const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+import { useAuth } from '../context/AuthContext';
+import { splitHighlights } from '../utils/highlight';
 
+// 제목 강조: 검색어(노란 배경)와 내 관심 키워드(F-09, 빨간 글자). dangerouslySetInnerHTML 없이 텍스트 조각으로만 렌더링.
 export default function Highlight({ text, query }) {
-  const q = query?.trim();
-  if (!q) return text;
-  const parts = text.split(new RegExp(`(${escape(q)})`, 'gi'));
-  return parts.map((p, i) => (i % 2 === 1 ? <mark key={i}>{p}</mark> : p));
+  const { me } = useAuth();
+  const terms = [
+    ...(query ? [{ text: query, kind: 'search' }] : []),
+    ...(me?.keywords ?? []).map((k) => ({ text: k, kind: 'keyword' })),
+  ];
+  return splitHighlights(text, terms).map((seg, i) =>
+    seg.kind ? (
+      <mark key={i} className={`hl-${seg.kind}`}>{seg.text}</mark>
+    ) : (
+      seg.text
+    )
+  );
 }

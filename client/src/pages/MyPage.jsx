@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useBookmarks } from '../context/BookmarkContext';
 import { fetchBookmarks } from '../services/api';
 import NoticeCard from '../components/NoticeCard';
-import { ChevronDown, StarIcon, UserIcon } from '../components/Icons';
+import { ChevronDown, CloseIcon, StarIcon, UserIcon } from '../components/Icons';
 import { useSources } from '../hooks/useSources';
 import { sourceMeta } from '../utils/sourceMeta';
 import { formatDate, formatKstShort } from '../utils/format';
@@ -111,6 +111,81 @@ function SubscriptionSection() {
   );
 }
 
+// F-09 관심 키워드: 서버와 같은 규칙으로 먼저 안내하고, 최종 검증·정규화는 서버가 한다
+const MAX_KEYWORDS = 10;
+const KEYWORD_MAX_LEN = 30;
+const normalizeKeyword = (k) => k.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
+
+function KeywordSection() {
+  const { me, saveKeywords } = useAuth();
+  const [input, setInput] = useState('');
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const keywords = me.keywords;
+
+  async function save(next, onDone) {
+    setSaving(true);
+    setError('');
+    try {
+      await saveKeywords(next);
+      onDone?.();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function add(e) {
+    e.preventDefault();
+    const k = normalizeKeyword(input);
+    if (!k) return setError('키워드를 입력해 주세요.');
+    if ([...k].length > KEYWORD_MAX_LEN) return setError(`키워드는 ${KEYWORD_MAX_LEN}자 이하로 입력해 주세요.`);
+    if (keywords.includes(k)) return setError('이미 등록한 키워드예요.');
+    if (keywords.length >= MAX_KEYWORDS) return setError(`관심 키워드는 최대 ${MAX_KEYWORDS}개까지 등록할 수 있어요.`);
+    save([...keywords, k], () => setInput(''));
+  }
+
+  return (
+    <section className="card my-keywords" aria-busy={saving}>
+      <div className="card-head">
+        <div>
+          <h2>관심 키워드</h2>
+          <p className="card-sub">제목에 키워드가 있으면 목록에서 강조해요</p>
+        </div>
+        <span className="card-count">{keywords.length} / {MAX_KEYWORDS}</span>
+      </div>
+      {keywords.length > 0 ? (
+        <ul className="kw-chips">
+          {keywords.map((k) => (
+            <li key={k} className="kw-chip">
+              {k}
+              <button type="button" onClick={() => save(keywords.filter((x) => x !== k))} disabled={saving} aria-label={`${k} 삭제`}>
+                <CloseIcon width={16} height={16} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="side-empty kw-empty">아직 등록한 키워드가 없어요. 예: 장학, 인턴, 수강신청</p>
+      )}
+      <form className="kw-form" onSubmit={add}>
+        <input
+          value={input}
+          onChange={(e) => { setInput(e.target.value); setError(''); }}
+          placeholder="키워드 입력 (예: 인턴)"
+          maxLength={KEYWORD_MAX_LEN + 10}
+          aria-label="관심 키워드"
+          aria-invalid={Boolean(error)}
+          disabled={keywords.length >= MAX_KEYWORDS}
+        />
+        <button type="submit" className="btn btn-dark" disabled={saving || keywords.length >= MAX_KEYWORDS}>추가</button>
+      </form>
+      {error && <p className="form-error kw-error" role="alert">{error}</p>}
+    </section>
+  );
+}
+
 function BookmarkSection() {
   const list = useBookmarkList();
   const { isBookmarked } = useBookmarks();
@@ -161,7 +236,7 @@ function BookmarkSection() {
   );
 }
 
-// 마이페이지: 계정 정보·로그아웃·구독 게시판·북마크. 관심 키워드(F-09)는 다음 단계에서 추가.
+// 마이페이지: 계정 정보·로그아웃·구독 게시판·관심 키워드·북마크
 export default function MyPage() {
   const { status, me, logout } = useAuth();
   const [busy, setBusy] = useState(false);
@@ -194,6 +269,7 @@ export default function MyPage() {
       <div className="my-grid">
         <div className="my-col">
           <SubscriptionSection />
+          <KeywordSection />
         </div>
         <BookmarkSection />
       </div>

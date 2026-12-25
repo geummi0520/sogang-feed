@@ -54,3 +54,6 @@ export const recordView = (id) => request(`/api/notices/${encodeURIComponent(id)
 
 // F-04 구독
 export const putSubscriptions = (sources) => request('/api/me/subscriptions', { method: 'PUT', body: { sources } });
+
+// F-09 관심 키워드
+export const putKeywords = (keywords) => request('/api/me/keywords', { method: 'PUT', body: { keywords } });

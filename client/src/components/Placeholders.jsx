@@ -33,7 +33,7 @@ export function RecommendSlot({ loggedIn }) {
         <h2>추천 공지</h2>
         <span className="card-meta">관심 키워드·구독 기반</span>
       </div>
-      <p className="side-empty">{loggedIn ? '관심 키워드를 등록하면 맞춤 공지를 추천해 드려요. (준비 중)' : '로그인하고 관심 키워드를 등록하면 맞춤 공지를 추천해 드려요.'}</p>
+      <p className="side-empty">{loggedIn ? '맞춤 추천은 곧 열려요. 관심 키워드를 등록해 두면 제목 강조와 추천에 쓰여요.' : '로그인하고 관심 키워드를 등록하면 맞춤 공지를 추천해 드려요.'}</p>
     </section>
   );
 }

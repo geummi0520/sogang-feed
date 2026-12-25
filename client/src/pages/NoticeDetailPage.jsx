@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { fetchNotice, fetchNotices, recordView } from '../services/api';
 import BookmarkButton from '../components/BookmarkButton';
+import Highlight from '../components/Highlight';
 import { useAuth } from '../context/AuthContext';
 import { SourceBadge, DeadlineBadge, NewBadge } from '../components/Badges';
 import { ChevronLeft, ExternalIcon, FileIcon, ShareIcon } from '../components/Icons';
@@ -134,7 +135,7 @@ export default function NoticeDetailPage() {
                 <DeadlineBadge raw={notice.deadlineRaw} strong />
                 <NewBadge show={notice.isNew} />
               </div>
-              <h1 className="detail-title">{notice.title}</h1>
+              <h1 className="detail-title"><Highlight text={notice.title} /></h1>
               <dl className="meta">
                 <dt>게시판</dt>
                 <dd>{notice.sourceName}</dd>
@@ -213,7 +214,7 @@ export default function NoticeDetailPage() {
                           <SourceBadge source={n.source} name={n.sourceName} />
                           <DeadlineBadge raw={n.deadlineRaw} />
                         </div>
-                        <p className="related-title">{n.title}</p>
+                        <p className="related-title"><Highlight text={n.title} /></p>
                         <time className="notice-date">{formatDate(n.date)}</time>
                       </Link>
                     </li>
