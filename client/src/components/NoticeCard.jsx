@@ -1,11 +1,11 @@
 import { Link } from 'react-router-dom';
 import { SourceBadge, DeadlineBadge, NewBadge } from './Badges';
 import Highlight from './Highlight';
-import { StarIcon } from './Icons';
+import BookmarkButton from './BookmarkButton';
 import { formatDate } from '../utils/format';
 
-// 북마크 버튼은 자리만(F-07에서 연결). 지금은 눌러도 상세로 이동하지 않게만 막는다.
-export default function NoticeCard({ notice, query, appended }) {
+// extra: 날짜 옆에 덧붙일 문구(예: 마이페이지의 "12/24 저장")
+export default function NoticeCard({ notice, query, appended, extra }) {
   return (
     <li className={`notice-card${appended ? ' is-appended' : ''}`}>
       <Link to={`/notices/${notice.id}`} className="notice-link">
@@ -17,17 +17,12 @@ export default function NoticeCard({ notice, query, appended }) {
         <h3 className="notice-title">
           <Highlight text={notice.title} query={query} />
         </h3>
-        <time className="notice-date" dateTime={notice.date}>{formatDate(notice.date)}</time>
+        <p className="notice-date">
+          <time dateTime={notice.date}>{formatDate(notice.date)}</time>
+          {extra && <span className="notice-extra"> · {extra}</span>}
+        </p>
       </Link>
-      <button
-        type="button"
-        className={`star-btn${notice.bookmarked ? ' is-on' : ''}`}
-        aria-label="북마크 (로그인 후 사용)"
-        title="로그인하면 북마크할 수 있어요"
-        aria-disabled="true"
-      >
-        <StarIcon filled={notice.bookmarked} />
-      </button>
+      <BookmarkButton notice={notice} />
     </li>
   );
 }

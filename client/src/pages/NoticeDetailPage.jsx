@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { fetchNotice, fetchNotices } from '../services/api';
+import { fetchNotice, fetchNotices, recordView } from '../services/api';
+import BookmarkButton from '../components/BookmarkButton';
+import { useAuth } from '../context/AuthContext';
 import { SourceBadge, DeadlineBadge, NewBadge } from '../components/Badges';
-import { ChevronLeft, ExternalIcon, FileIcon, ShareIcon, StarIcon } from '../components/Icons';
+import { ChevronLeft, ExternalIcon, FileIcon, ShareIcon } from '../components/Icons';
 import { formatDate, formatDateWithWeekday, hostOf } from '../utils/format';
 import { sourceMeta } from '../utils/sourceMeta';
 
@@ -39,10 +41,7 @@ function useRelated(notice) {
 function Actions({ notice, className }) {
   return (
     <div className={className}>
-      <button type="button" className="btn btn-soft" aria-disabled="true" title="로그인하면 북마크할 수 있어요">
-        <StarIcon filled={notice.bookmarked} width={18} height={18} />
-        {notice.bookmarked ? '북마크됨' : '북마크'}
-      </button>
+      <BookmarkButton notice={notice} variant="full" />
       <a className="btn btn-primary" href={notice.url} target="_blank" rel="noopener noreferrer">
         원문 보기 <ExternalIcon width={18} height={18} />
       </a>
@@ -55,6 +54,12 @@ export default function NoticeDetailPage() {
   const navigate = useNavigate();
   const { status, notice, error, code, retry } = useNotice(id);
   const related = useRelated(notice);
+  const { status: authStatus } = useAuth();
+
+  // 실제로 상세를 열었을 때 열람 기록(로그인 사용자, 북마크한 공지만 서버가 반영). 실패해도 화면에는 영향 없음.
+  useEffect(() => {
+    if (authStatus === 'user' && notice?.id === id) recordView(id).catch(() => {});
+  }, [authStatus, notice, id]);
   const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {

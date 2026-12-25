@@ -72,7 +72,8 @@ function buildFilter({ q, sources, period }, { allowedSources, now = new Date() 
 }
 
 // DB 문서 -> 목록 카드 응답
-function toListItem(doc, { sourceNames, now = new Date() }) {
+// bookmarkedIds: 로그인 사용자의 북마크 ID Set(비로그인이면 null → 항상 false)
+function toListItem(doc, { sourceNames, now = new Date(), bookmarkedIds = null }) {
   return {
     id: String(doc._id),
     source: doc.source,
@@ -81,7 +82,7 @@ function toListItem(doc, { sourceNames, now = new Date() }) {
     date: kstDateString(doc.date),
     url: doc.url,
     isNew: now.getTime() - doc.date.getTime() < NEW_WINDOW_MS && doc.date.getTime() <= now.getTime(),
-    bookmarked: false, // 로그인(F-03)·북마크(F-07) 구현 후 채운다
+    bookmarked: bookmarkedIds ? bookmarkedIds.has(String(doc._id)) : false,
     deadlineRaw: doc.deadlineRaw ?? null,
     tags: doc.tags || [],
   };

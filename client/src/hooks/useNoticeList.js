@@ -4,6 +4,8 @@ import { fetchNotices } from '../services/api';
 // 검색 조건별로 불러온 목록(더 보기 포함)과 스크롤 위치를 기억해 두었다가,
 // 상세에서 돌아오면 그대로 복원한다(spec 5장). 새로고침하면 비워진다.
 const cache = new Map();
+// 로그인·로그아웃하면 북마크 표시가 달라지므로 기억해 둔 목록을 비운다
+export const clearNoticeCache = () => cache.clear();
 export const saveScroll = (key, y) => {
   const hit = cache.get(key);
   if (hit) hit.scrollY = y;

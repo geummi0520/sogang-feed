@@ -44,3 +44,9 @@ export const fetchMe = (opts) => request('/api/me', opts);
 export const signup = (username, password) => request('/api/auth/signup', { method: 'POST', body: { username, password } });
 export const login = (username, password) => request('/api/auth/login', { method: 'POST', body: { username, password } });
 export const logout = () => request('/api/auth/logout', { method: 'POST' });
+
+// F-07 북마크
+export const addBookmark = (id) => request(`/api/me/bookmarks/${encodeURIComponent(id)}`, { method: 'POST' });
+export const removeBookmark = (id) => request(`/api/me/bookmarks/${encodeURIComponent(id)}`, { method: 'DELETE' });
+export const fetchBookmarks = (page = 1, opts) => request(`/api/me/bookmarks?page=${page}`, opts);
+export const recordView = (id) => request(`/api/notices/${encodeURIComponent(id)}/view`, { method: 'POST' });

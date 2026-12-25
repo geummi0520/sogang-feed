@@ -380,3 +380,34 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
   .login-banner { grid-template-columns: auto minmax(0, 1fr); }
   .login-banner-actions { grid-column: 2; }
 }
+
+/* 북마크 */
+.star-btn:hover { color: var(--primary); }
+.bookmark-full.is-on { background: var(--primary-soft); }
+.bookmark-full:not(.is-on) { background: #fff; color: var(--text); border-color: #dcdad4; }
+.notice-extra { color: var(--subtle); }
+
+/* 안내 토스트(로그인 필요·오류) */
+.toast { position: fixed; left: 50%; bottom: 32px; transform: translateX(-50%); z-index: 40; display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 32px); padding: 12px 12px 12px 20px; border-radius: 14px; background: #1f1f1f; color: #fff; box-shadow: 0 8px 24px rgba(0,0,0,.18); font-size: 15px; animation: fadeIn .15s ease-out both; }
+.toast p { line-height: 1.4; }
+.toast-action { flex: none; padding: 8px 14px; border-radius: 10px; background: var(--primary); font-weight: 700; }
+.toast-close { flex: none; display: inline-flex; padding: 6px; color: #bbb; }
+@media (max-width: 767px) { .toast { bottom: calc(68px + 16px + env(safe-area-inset-bottom)); width: calc(100vw - 32px); } .app-detail .toast { bottom: calc(80px + 12px + env(safe-area-inset-bottom)); } }
+
+/* 마이페이지 */
+.mypage { max-width: 960px; }
+.mypage .breadcrumb { margin-bottom: 20px; }
+.my-head { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 24px; }
+.my-head h1 { font-size: 34px; font-weight: 800; letter-spacing: -0.03em; }
+.my-account { display: flex; align-items: center; gap: 14px; }
+.my-avatar { display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 50%; background: var(--surface-2); color: var(--text-2); }
+.my-name { font-size: 20px; font-weight: 800; }
+.my-joined { font-size: 14px; color: var(--muted); }
+.my-logout { margin-left: 24px; color: var(--text-2); font-weight: 500; }
+.card-sub { font-size: 14px; color: var(--muted); margin-top: 4px; }
+.card-count { font-size: 15px; font-weight: 700; color: var(--text-2); }
+@media (max-width: 767px) {
+  .my-head { margin-bottom: 16px; }
+  .my-account { width: 100%; }
+  .my-logout { margin-left: auto; }
+}

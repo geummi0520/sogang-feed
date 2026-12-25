@@ -1,5 +1,6 @@
 const express = require('express');
-const { listNotices, getNotice } = require('../controllers/noticesController');
+const { listNotices, getNotice, recordView } = require('../controllers/noticesController');
+const { addBookmark, removeBookmark, listBookmarks } = require('../controllers/bookmarksController');
 const { listSources } = require('../controllers/sourcesController');
 const { health } = require('../controllers/healthController');
 const { signup, login, logout } = require('../controllers/authController');
@@ -15,11 +16,15 @@ const signupLimit = rateLimit({ windowMs: 60 * MIN, max: 10, message: '회원가
 router.get('/health', health);
 router.get('/notices', listNotices);
 router.get('/notices/:id', getNotice);
+router.post('/notices/:id/view', requireAuth, recordView);
 router.get('/sources', listSources);
 
 router.post('/auth/signup', signupLimit, signup);
 router.post('/auth/login', loginLimit, login);
 router.post('/auth/logout', requireAuth, logout);
 router.get('/me', requireAuth, getMe);
+router.get('/me/bookmarks', requireAuth, listBookmarks);
+router.post('/me/bookmarks/:noticeId', requireAuth, addBookmark);
+router.delete('/me/bookmarks/:noticeId', requireAuth, removeBookmark);
 
 module.exports = router;
