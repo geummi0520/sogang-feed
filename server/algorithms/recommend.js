@@ -2,33 +2,64 @@
 // Score = 0.60K + 0.20B + 0.15R + 0.05C  (spec.md F-10)
 // 빠진 요소(키워드 없음 → K, 비교할 북마크 태그 없음 → B)는 가중치에서 빼고 남은 가중치 합으로 나눠 0~1로 정규화.
 const { DAY_MS } = require('../utils/time');
+const { TAG_RULES } = require('./tagger');
 
 const WEIGHTS = { keyword: 0.6, bookmark: 0.2, recency: 0.15, subscription: 0.05 };
 const TITLE_HIT = 1;
+const TITLE_RELATED = 0.6;
 const BODY_HIT = 0.4;
+const BODY_RELATED = 0.2;
 const RECENT_DAYS = 30;
 const LIMIT = 5;
 
 const lower = (s) => (s || '').toLowerCase();
 
-// K: 키워드별 점수(제목 일치 1, 제목엔 없고 본문에만 0.4, 없으면 0)를 더하고 1로 제한.
-// 키워드는 이미 소문자로 정규화돼 저장됨(F-09). 대소문자 무시 부분 일치.
+// 관련어 확장: 키워드가 F-13 태그 사전의 단어(또는 태그 이름)와 같으면, 같은 태그의 다른 단어를 관련어로 본다.
+// 예) '취업' → 채용·인턴·직무… / 사전에 없는 키워드는 관련어 없음
+const TAG_WORDS = Object.entries(TAG_RULES).map(([tag, words]) => [tag, [...new Set(words.map(lower))]]);
+function relatedWords(keyword) {
+  const k = lower(keyword);
+  const out = new Set();
+  for (const [tag, words] of TAG_WORDS) {
+    if (lower(tag) === k || words.includes(k)) for (const w of words) if (w !== k) out.add(w);
+  }
+  return [...out];
+}
+
+// K: 키워드마다 가장 높은 경우 하나만 점수로 친다
+//   제목 직접 1 > 제목 관련어 0.6 > 본문 직접 0.4 > 본문 관련어 0.2 > 없음 0
+// 키워드별 점수를 더하고 1로 제한(K = min(1, 합)). 키워드는 소문자로 정규화돼 저장됨(F-09). 대소문자 무시 부분 일치.
 function keywordScore(notice, keywords) {
   const title = lower(notice.title);
   const body = lower(notice.body);
   const titleHits = [];
+  const titleRelated = []; // [{ keyword, word }]
   const bodyHits = [];
+  const bodyRelated = [];
   let sum = 0;
   for (const k of keywords) {
     if (title.includes(k)) {
       titleHits.push(k);
       sum += TITLE_HIT;
+      continue;
+    }
+    const related = relatedWords(k);
+    const inTitle = related.find((w) => title.includes(w));
+    if (inTitle) {
+      titleRelated.push({ keyword: k, word: inTitle });
+      sum += TITLE_RELATED;
     } else if (body.includes(k)) {
       bodyHits.push(k);
       sum += BODY_HIT;
+    } else {
+      const inBody = related.find((w) => body.includes(w));
+      if (inBody) {
+        bodyRelated.push({ keyword: k, word: inBody });
+        sum += BODY_RELATED;
+      }
     }
   }
-  return { score: Math.min(1, sum), titleHits, bodyHits };
+  return { score: Math.min(1, sum), titleHits, titleRelated, bodyHits, bodyRelated };
 }
 
 // Jaccard 유사도 |A∩B| / |A∪B|. 교집합이 없으면 0.
@@ -98,7 +129,9 @@ function scoreNotice(notice, { keywords = [], bookmarkTagSets = [], subscription
 
   const reasons = [];
   if (parts.keyword?.titleHits.length) reasons.push(`제목에 관심 키워드 ${quote(parts.keyword.titleHits)} 포함`);
+  for (const r of parts.keyword?.titleRelated ?? []) reasons.push(`'${r.keyword}' 관련 키워드 '${r.word}' 포함`);
   if (parts.keyword?.bodyHits.length) reasons.push(`본문에 관심 키워드 ${quote(parts.keyword.bodyHits)} 포함`);
+  for (const r of parts.keyword?.bodyRelated ?? []) reasons.push(`본문에 '${r.keyword}' 관련 키워드 '${r.word}' 포함`);
   if (parts.bookmark?.shared.length) reasons.push(`북마크와 ${quote(parts.bookmark.shared)} 태그 일치`);
   if (parts.subscription) reasons.push('구독 중인 게시판의 공지');
 
@@ -135,4 +168,4 @@ function recommend(candidates, { keywords = [], bookmarkTagSets = [], subscripti
     .map(({ notice, score, breakdown, reasons }) => ({ notice, score: round(score), breakdown, reasons }));
 }
 
-module.exports = { WEIGHTS, RECENT_DAYS, LIMIT, keywordScore, jaccard, bookmarkScore, recencyScore, subscriptionScore, scoreNotice, recommend };
+module.exports = { WEIGHTS, RECENT_DAYS, LIMIT, relatedWords, keywordScore, jaccard, bookmarkScore, recencyScore, subscriptionScore, scoreNotice, recommend };

@@ -1,7 +1,7 @@
 // F-10 추천 점수: 입력을 바꾸면 결과(순위·이유·점수)가 달라지는지 확인 (DB 없이 실행)
 const test = require('node:test');
 const assert = require('node:assert');
-const { recommend, scoreNotice, keywordScore, recencyScore, jaccard, bookmarkScore } = require('../algorithms/recommend');
+const { recommend, scoreNotice, keywordScore, recencyScore, jaccard, bookmarkScore, relatedWords } = require('../algorithms/recommend');
 
 const NOW = new Date('2026-12-25T03:00:00Z');
 const daysAgo = (d) => new Date(NOW.getTime() - d * 86400000);
@@ -129,4 +129,45 @@ test('키워드와 북마크 신호가 함께 있으면 둘 다 반영된다', (
   // 키워드 '장학'만이면 t2만, 북마크 '취업'을 더하면 t3·t1도 후보가 되고 t2가 여전히 1위(K=1)
   const r = recommend(TAGGED, { keywords: ['장학'], bookmarkTagSets: [['취업']], now: NOW });
   assert.deepStrictEqual(ids(r), ['t2', 't3', 't1']);
+});
+
+// ---- K 관련어 확장(F-13 태그 사전) ----
+const n = (title, body = '') => ({ id: 'r', title, body, tags: [], date: daysAgo(1), source: 'x' });
+
+test('관련어: 키워드가 태그 사전 단어면 같은 태그의 다른 단어, 사전에 없으면 없음', () => {
+  assert.ok(relatedWords('취업').includes('인턴'));
+  assert.ok(relatedWords('인턴').includes('채용') && !relatedWords('인턴').includes('인턴'));
+  assert.ok(relatedWords('장학').includes('장학금'));
+  assert.deepStrictEqual(relatedWords('gpu'), []);
+});
+
+test('점수: 제목 직접 1, 제목 관련어 0.6, 본문 직접 0.4, 본문 관련어 0.2, 없음 0', () => {
+  assert.strictEqual(keywordScore(n('취업 박람회'), ['취업']).score, 1);
+  assert.strictEqual(keywordScore(n('웹 개발 인턴 모집'), ['취업']).score, 0.6);
+  assert.strictEqual(keywordScore(n('안내', '취업 지원'), ['취업']).score, 0.4);
+  assert.strictEqual(keywordScore(n('안내', '인턴십 연계'), ['취업']).score, 0.2);
+  assert.strictEqual(keywordScore(n('GPU 계정 신청'), ['취업']).score, 0);
+  // 키워드마다 가장 높은 경우 하나만: 제목 관련어(0.6)가 있으면 본문 직접(0.4)은 더하지 않음
+  assert.strictEqual(keywordScore(n('인턴 모집', '취업 지원'), ['취업']).score, 0.6);
+  // 여러 키워드 합은 1로 제한
+  assert.strictEqual(keywordScore(n('인턴 모집', '근로학생 모집'), ['취업', '장학']).score, 0.8); // 0.6 + 본문 관련어 0.2
+  assert.strictEqual(keywordScore(n('인턴 모집', '장학금'), ['취업', '장학']).score, 1); // 0.6 + 본문 직접 0.4
+  assert.strictEqual(keywordScore(n('인턴 장학생 모집'), ['취업', '장학']).score, 1);
+});
+
+test("추천 이유: \"'취업' 관련 키워드 '인턴' 포함\", 관련어만 일치해도 개인화 후보", () => {
+  const r = recommend([{ ...n('[채용] 웹 개발 인턴 모집'), id: 'j1' }, { ...n('겨울 계절학기 안내'), id: 'j2' }], { keywords: ['취업'], now: NOW });
+  assert.deepStrictEqual(r.map((x) => x.notice.id), ['j1']);
+  assert.ok(["'취업' 관련 키워드 '채용' 포함", "'취업' 관련 키워드 '인턴' 포함"].includes(r[0].reasons[0]));
+  assert.strictEqual(r[0].breakdown.keyword, 0.6);
+  const body = scoreNotice(n('안내', '인턴십 연계'), { keywords: ['취업'], now: NOW });
+  assert.deepStrictEqual(body.reasons, ["본문에 '취업' 관련 키워드 '인턴' 포함"]);
+});
+
+test('관련어 확장으로 직접 일치가 관련어 일치보다 앞선다', () => {
+  const list = [
+    { ...n('신입사원 채용 안내'), id: 'k1' }, // 관련어 0.6
+    { ...n('취업 특강'), id: 'k2' }, // 직접 1
+  ];
+  assert.deepStrictEqual(recommend(list, { keywords: ['취업'], now: NOW }).map((x) => x.notice.id), ['k2', 'k1']);
 });
