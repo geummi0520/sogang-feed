@@ -77,7 +77,7 @@ function RemindersWide({ items, onDismiss }) {
               <span className="reminder-title">{n.title}</span>
             </Link>
             <div className="reminder-foot">
-              <span className="reminder-since">{whenText(n)}</span>
+              {!n.deadline && <span className="reminder-since">{sinceText(n)}</span>}
               <button type="button" className="reminder-ok" onClick={() => onDismiss(n)}>
                 <CheckIcon width={16} height={16} />
                 확인했어요
