@@ -1084,7 +1084,7 @@ mark {
     flex: 1;
     min-width: 0;
     display: flex;
-    gap: 8px;
+    gap: 6px;
     overflow-x: auto;
     scrollbar-width: none;
     margin-left: -24px;
@@ -1202,6 +1202,7 @@ mark {
   .chip-row {
     margin-left: -16px;
     padding: 0 16px;
+    gap: 4px;
   }
   .chip {
     height: 36px;
