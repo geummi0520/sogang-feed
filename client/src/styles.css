@@ -207,6 +207,35 @@ mark {
   border-radius: 9px;
   background: var(--primary);
 }
+/* 헤더 안 로고·검색바·마이페이지 버튼은 같은 높이(데스크톱·태블릿 44px, 모바일 40px) */
+.header {
+  --hdr-ctl: 44px;
+}
+.header .logo-mark {
+  width: var(--hdr-ctl);
+  height: var(--hdr-ctl);
+  border-radius: 11px;
+}
+.header .logo-mark svg {
+  width: 50%;
+  height: 50%;
+}
+.header .search {
+  height: var(--hdr-ctl);
+}
+.header .mypage-pill {
+  height: var(--hdr-ctl);
+  padding: 0 18px 0 5px;
+  font-size: 15px;
+  gap: 8px;
+}
+.header .mypage-avatar {
+  width: 34px;
+  height: 34px;
+}
+.header-actions .btn {
+  height: var(--hdr-ctl);
+}
 .header-back {
   display: none;
   align-items: center;
@@ -538,6 +567,43 @@ mark {
 .login-banner-actions {
   display: flex;
   gap: 10px;
+}
+.login-banner-m {
+  display: none;
+}
+@media (max-width: 767px) {
+  .login-banner {
+    display: none;
+  }
+  .login-banner-m {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 6px 6px 14px;
+    border-radius: 12px;
+    background: var(--primary-soft);
+    border: 1px solid var(--primary-line);
+  }
+  .login-banner-m p {
+    flex: 1;
+    min-width: 0;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--text);
+  }
+  .login-banner-m b {
+    color: var(--primary);
+    font-weight: 800;
+  }
+  .login-banner-m .btn {
+    flex: none;
+    height: 30px;
+    padding: 0 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 18px; /* 설명 글자와 같은 줄 높이로 맞춰 세로 중심을 일치 */
+  }
 }
 
 /* list */
@@ -983,15 +1049,6 @@ mark {
   text-decoration: underline;
 }
 
-.footer {
-  max-width: 1440px;
-  width: 100%;
-  margin: 0 auto;
-  padding: 0 40px 40px;
-  font-size: 12px;
-  color: var(--subtle);
-  line-height: 1.6;
-}
 
 /* 태블릿·모바일: 상단 필터 칩, 1열 */
 @media (max-width: 1023px) {
@@ -1069,10 +1126,6 @@ mark {
   .detail-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .footer {
-    padding: 0 24px 32px;
-    max-width: 760px;
-  }
 }
 
 @media (max-width: 767px) {
@@ -1092,13 +1145,13 @@ mark {
     gap: 12px;
     padding: 8px 10px 8px 16px;
   }
+  .header {
+    --hdr-ctl: 40px;
+  }
   .header .logo .logo-mark {
-    width: 36px;
-    height: 36px;
     border-radius: 10px;
   }
   .search {
-    height: 40px;
     border-radius: 12px;
     padding: 0 10px 0 14px;
   }
@@ -1126,7 +1179,7 @@ mark {
     overflow-y: auto;
   }
   .page {
-    padding: 16px 16px 32px;
+    padding: 16px 16px calc(32px + env(safe-area-inset-bottom));
   }
   .card {
     padding: 22px 20px;
@@ -1237,9 +1290,6 @@ mark {
     width: calc(100% + 40px);
     margin: 0 -20px;
   }
-  .footer {
-    padding: 0 16px calc(28px + env(safe-area-inset-bottom));
-  }
 
   /* 상세: 전용 상단바 + 하단 고정 버튼 */
   .app-detail .header {
@@ -1316,8 +1366,9 @@ mark {
   .detail-actions-mobile .btn {
     height: 54px;
   }
-  .app-detail .footer {
-    padding-bottom: 110px;
+  /* 하단 고정 버튼(북마크·원문 보기)에 마지막 내용이 가리지 않게 */
+  .detail {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
   }
 }
 
@@ -1834,8 +1885,7 @@ body::-webkit-scrollbar {
 /* 작은 데스크톱(1024~1279px): 양옆 열을 줄여 가운데 목록이 너무 좁아지지 않게 */
 @media (min-width: 1024px) and (max-width: 1279px) {
   .page,
-  .header-inner,
-  .footer {
+  .header-inner {
     padding-left: 24px;
     padding-right: 24px;
   }
@@ -2055,24 +2105,24 @@ body::-webkit-scrollbar {
 .sub-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
 }
 .sub-chip {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  height: 46px;
-  padding: 0 18px;
+  gap: 6px;
+  height: 40px;
+  padding: 0 15px;
   border-radius: 999px;
   border: 1px solid #dcdad4;
   background: #fff;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   transition: background-color 0.15s ease, border-color 0.15s ease,
     color 0.15s ease;
 }
 .sub-chip span {
-  font-size: 15px;
+  font-size: 14px;
   color: var(--muted);
 }
 .sub-chip.is-on {
@@ -2112,23 +2162,23 @@ body::-webkit-scrollbar {
 .kw-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
   margin-bottom: 18px;
 }
 .kw-chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 44px;
-  padding: 0 8px 0 18px;
+  height: 38px;
+  padding: 0 6px 0 15px;
   border-radius: 999px;
   background: var(--surface-2);
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
 }
 .kw-chip button {
   display: inline-flex;
-  padding: 6px;
+  padding: 5px;
   border-radius: 50%;
   color: var(--muted);
 }
@@ -2138,6 +2188,31 @@ body::-webkit-scrollbar {
 }
 .kw-empty {
   margin-bottom: 16px;
+}
+/* 모바일: 구독·키워드 칩을 한 단계 더 작게 */
+@media (max-width: 767px) {
+  .sub-chips,
+  .kw-chips {
+    gap: 6px;
+  }
+  .sub-chip {
+    height: 36px;
+    padding: 0 13px;
+    gap: 5px;
+    font-size: 14px;
+  }
+  .sub-chip span {
+    font-size: 13px;
+  }
+  .kw-chip {
+    height: 34px;
+    padding: 0 4px 0 13px;
+    font-size: 14px;
+  }
+  .kw-chip button svg {
+    width: 14px;
+    height: 14px;
+  }
 }
 .kw-form {
   display: flex;
