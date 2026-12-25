@@ -8,6 +8,7 @@ import ScrollTopButton from '../components/ScrollTopButton';
 import { LoginBanner, ReminderSlot, RecommendSlot } from '../components/Placeholders';
 import { useSources } from '../hooks/useSources';
 import { useAuth } from '../context/AuthContext';
+import { useBookmarks } from '../context/BookmarkContext';
 import { useNoticeList, saveScroll } from '../hooks/useNoticeList';
 import { DEFAULT_PERIOD, PERIODS } from '../utils/format';
 import { scrollToElement, scrollToTop } from '../utils/scroll';
@@ -25,8 +26,11 @@ export default function HomePage() {
   const selected = useMemo(() => sourcesParam.split(',').filter(Boolean), [sourcesParam]);
 
   const { sources, status: sourcesStatus } = useSources();
-  const { status: authStatus } = useAuth();
-  const listParams = useMemo(() => ({ q, sources: selected, period }), [q, selected, period]);
+  const { status: authStatus, me } = useAuth();
+  const { notify } = useBookmarks();
+  // 내 피드(F-04)는 로그인 사용자만. 비로그인이면 전체 공지로 보여준다(URL은 그대로).
+  const feed = params.get('feed') === 'subscribed' && authStatus !== 'guest' ? 'subscribed' : 'all';
+  const listParams = useMemo(() => ({ q, sources: selected, period, feed }), [q, selected, period, feed]);
   const list = useNoticeList(listParams);
 
   function update(fn) {
@@ -37,6 +41,24 @@ export default function HomePage() {
   const setSelected = (ids) => update((p) => (ids.length ? p.set('sources', ids.join(',')) : p.delete('sources')));
   const toggle = (id) => setSelected(selected.includes(id) ? selected.filter((s) => s !== id) : [...selected, id]);
   const setPeriod = (v) => update((p) => (v === DEFAULT_PERIOD ? p.delete('period') : p.set('period', v)));
+  const setFeed = (v) => {
+    if (v === 'subscribed' && authStatus !== 'user') {
+      notify('login', '내 피드는 로그인 후 볼 수 있어요.');
+      return;
+    }
+    update((p) => {
+      if (v === 'subscribed') {
+        p.set('feed', 'subscribed');
+        // 구독하지 않은 게시판이 선택돼 있으면 빼서 빈 결과가 되지 않게
+        const keep = selected.filter((id) => me?.subscriptions.includes(id));
+        if (keep.length) p.set('sources', keep.join(','));
+        else p.delete('sources');
+      } else p.delete('feed');
+    });
+    scrollToTop();
+  };
+  // 내 피드에서는 구독한 게시판만 필터로 보여준다
+  const filterSources = feed === 'subscribed' && me ? sources.filter((s) => me.subscriptions.includes(s.id)) : sources;
 
   // 상세에서 돌아왔을 때 스크롤 복원(처음 들어올 때 한 번만), 화면을 떠날 때 위치 저장
   const restored = useRef(false);
@@ -54,7 +76,7 @@ export default function HomePage() {
   keyRef.current = list.key;
   useLayoutEffect(() => () => saveScroll(keyRef.current, window.scrollY), []);
 
-  const filterProps = { sources, selected, onToggle: toggle, onClear: () => setSelected([]), period, onPeriod: setPeriod };
+  const filterProps = { sources: filterSources, selected, onToggle: toggle, onClear: () => setSelected([]), period, onPeriod: setPeriod };
   // 조건을 바꾸면 새 목록을 처음부터 보이게 스크롤을 옮긴다.
   // 데스크톱 좌측 필터: 페이지 맨 위로 / 모바일 칩: 칩 바로 아래 목록 시작 위치로(칩이 목록 바로 위라 맨 위까지 갈 필요 없음)
   const toList = () => scrollToElement(listRef.current);
@@ -91,7 +113,7 @@ export default function HomePage() {
         {!q && authStatus === 'guest' && <LoginBanner />}
         {!q && authStatus === 'user' && <ReminderSlot />}
         <FilterChips {...chipProps} />
-        <NoticeList ref={listRef} list={list} query={q} period={period} onAllPeriod={() => setPeriod('all')} />
+        <NoticeList ref={listRef} list={list} query={q} period={period} onAllPeriod={() => setPeriod('all')} feed={feed} onFeed={setFeed} />
       </div>
       <div className="home-right">
         {!q && <RecommendSlot loggedIn={authStatus === 'user'} />}

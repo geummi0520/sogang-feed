@@ -411,3 +411,28 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
   .my-account { width: 100%; }
   .my-logout { margin-left: auto; }
 }
+
+/* 전체 / 내 피드 탭 */
+.feed-tabs { display: flex; gap: 20px; }
+.feed-tabs button { position: relative; font-size: 21px; font-weight: 800; letter-spacing: -0.02em; color: var(--subtle); padding: 2px 0 8px; transition: color .15s ease; }
+.feed-tabs button:hover { color: var(--text-2); }
+.feed-tabs button.is-active { color: var(--text); }
+.feed-tabs button.is-active::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 2px; background: var(--text); }
+.list-card .card-head { align-items: center; }
+@media (max-width: 767px) { .feed-tabs { gap: 16px; } .feed-tabs button { font-size: 18px; } }
+
+/* 마이페이지: 구독 */
+.mypage { max-width: 1200px; }
+.my-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.my-col { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.card-count.is-primary { color: var(--primary); }
+.sub-chips { display: flex; flex-wrap: wrap; gap: 10px; }
+.sub-chip { display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 18px; border-radius: 999px; border: 1px solid #dcdad4; background: #fff; font-size: 16px; font-weight: 600; transition: background-color .15s ease, border-color .15s ease, color .15s ease; }
+.sub-chip span { font-size: 15px; color: var(--muted); }
+.sub-chip.is-on { background: var(--primary-soft); border-color: var(--primary-line); color: var(--primary); font-weight: 800; }
+.sub-chip.is-on span { color: var(--primary); }
+.sub-chip.is-inactive { color: var(--subtle); border-style: dashed; }
+.sub-actions { margin-top: 16px; display: flex; justify-content: flex-end; }
+.link-btn { font-size: 14px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+.link-btn:hover { color: var(--text); }
+@media (max-width: 1023px) { .my-grid { grid-template-columns: minmax(0, 1fr); } }

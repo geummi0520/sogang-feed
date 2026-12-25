@@ -11,7 +11,7 @@ export const saveScroll = (key, y) => {
   if (hit) hit.scrollY = y;
 };
 
-const EMPTY = { items: [], total: 0, page: 0, hasMore: false };
+const EMPTY = { items: [], total: 0, page: 0, hasMore: false, subscriptionsEmpty: false };
 // appendedFrom: 더 보기로 새로 붙은 항목의 시작 위치(그 항목들만 살짝 페이드인). 목록을 새로 받으면 null.
 const BASE = { error: null, moreStatus: 'idle', refreshing: false, appendedFrom: null };
 
@@ -37,7 +37,7 @@ export function useNoticeList(params) {
     );
     fetchNotices({ ...params, page: 1 }, { signal: ctrl.signal })
       .then((r) => {
-        const next = { items: r.items, total: r.total, page: r.page, hasMore: r.hasMore };
+        const next = { items: r.items, total: r.total, page: r.page, hasMore: r.hasMore, subscriptionsEmpty: Boolean(r.subscriptionsEmpty) };
         cache.set(key, { ...next, scrollY: 0 });
         setState({ ...next, ...BASE, status: 'ready' });
       })
@@ -65,7 +65,7 @@ export function useNoticeList(params) {
         setState((s) => {
           const seen = new Set(s.items.map((n) => n.id));
           const items = [...s.items, ...r.items.filter((n) => !seen.has(n.id))];
-          const next = { items, total: r.total, page: r.page, hasMore: r.hasMore };
+          const next = { items, total: r.total, page: r.page, hasMore: r.hasMore, subscriptionsEmpty: s.subscriptionsEmpty };
           cache.set(key, { ...next, scrollY: cache.get(key)?.scrollY ?? 0 });
           return { ...s, ...next, moreStatus: 'idle', appendedFrom: s.items.length };
         });

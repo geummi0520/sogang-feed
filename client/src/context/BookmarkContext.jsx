@@ -60,7 +60,10 @@ export function BookmarkProvider({ children }) {
     [status, overrides, refresh]
   );
 
-  const value = useMemo(() => ({ isBookmarked, toggle, toast, closeToast: () => setToast(null) }), [isBookmarked, toggle, toast]);
+  // 다른 화면에서도 같은 안내 토스트를 쓴다(예: 비로그인으로 내 피드 탭을 누를 때)
+  const notify = useCallback((type, message) => setToast({ type, message }), []);
+  const closeToast = useCallback(() => setToast(null), []);
+  const value = useMemo(() => ({ isBookmarked, toggle, toast, notify, closeToast }), [isBookmarked, toggle, toast, notify, closeToast]);
   return <BookmarkContext.Provider value={value}>{children}</BookmarkContext.Provider>;
 }
 

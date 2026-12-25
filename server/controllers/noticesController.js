@@ -13,13 +13,21 @@ const LIST_FIELDS = { source: 1, title: 1, date: 1, url: 1, deadlineRaw: 1, tags
 async function listNotices(req, res) {
   const sources = await loadSources();
   const params = parseListQuery(req.query, sources.known);
+
+  // F-04: 구독 피드 = 공개 가능한 출처 ∩ 내 구독 (∩ 선택한 출처는 buildFilter에서)
+  let allowedSources = sources.readable;
+  let subscriptionsEmpty = false;
   if (params.feed === 'subscribed') {
-    // F-04 구독 피드는 로그인 구현 후 지원
-    throw new HttpError(401, '구독 피드는 로그인이 필요합니다.');
+    const userId = req.session?.userId;
+    const user = userId ? await User.findById(userId).select('subscriptions').lean() : null;
+    if (!user) throw new HttpError(401, '구독 피드는 로그인이 필요합니다.');
+    const mine = new Set(user.subscriptions);
+    allowedSources = allowedSources.filter((s) => mine.has(s));
+    subscriptionsEmpty = user.subscriptions.length === 0;
   }
 
   const now = new Date();
-  const filter = buildFilter(params, { allowedSources: sources.readable, now });
+  const filter = buildFilter(params, { allowedSources, now });
   const [total, docs, marked] = await Promise.all([
     Notice.countDocuments(filter),
     Notice.find(filter, LIST_FIELDS)
@@ -33,6 +41,8 @@ async function listNotices(req, res) {
   res.json({
     page: params.page,
     pageSize: PAGE_SIZE,
+    feed: params.feed,
+    ...(params.feed === 'subscribed' && { subscriptionsEmpty }), // 구독이 비면 화면에서 설정 안내(전체로 자동 전환하지 않음)
     total,
     hasMore: params.page * PAGE_SIZE < total,
     items: docs.map((d) => toListItem(d, { sourceNames: sources.names, now, bookmarkedIds: marked })),

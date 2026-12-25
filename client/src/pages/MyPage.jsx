@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useBookmarks } from '../context/BookmarkContext';
 import { fetchBookmarks } from '../services/api';
 import NoticeCard from '../components/NoticeCard';
 import { ChevronDown, StarIcon, UserIcon } from '../components/Icons';
+import { useSources } from '../hooks/useSources';
+import { sourceMeta } from '../utils/sourceMeta';
 import { formatDate, formatKstShort } from '../utils/format';
 
 // 북마크 목록(최근 저장 순). 별을 눌러 해제해도 목록에서 바로 지우지 않고 흐리게 남겨 둔다(다시 누르면 복구).
@@ -33,6 +35,80 @@ function useBookmarkList() {
     load(1);
   }, [load]);
   return { ...state, reload: () => load(1), loadMore: () => load(state.page + 1) };
+}
+
+// F-04 구독 게시판: 누를 때마다 바로 저장(먼저 화면에 반영, 실패하면 되돌림)
+function SubscriptionSection() {
+  const { me, saveSubscriptions } = useAuth();
+  const { sources, status } = useSources();
+  const { notify } = useBookmarks();
+  const [draft, setDraft] = useState(me.subscriptions);
+  const [saving, setSaving] = useState(false);
+  const active = new Set(sources.map((s) => s.id));
+  // 구독했지만 지금은 수집하지 않는(비활성) 게시판은 상태만 보여주고 해제만 가능
+  const inactive = draft.filter((id) => status === 'ready' && !active.has(id));
+
+  // 빠르게 여러 번 눌러도 요청을 순서대로 보내고, 마지막 요청의 결과만 화면에 반영한다
+  const chain = useRef(Promise.resolve());
+  const seq = useRef(0);
+  const confirmed = useRef(me.subscriptions); // 서버에 저장된 마지막 값(실패 시 되돌릴 기준)
+  function save(next) {
+    const mySeq = ++seq.current;
+    setDraft(next);
+    setSaving(true);
+    const body = next.filter((id) => active.has(id));
+    chain.current = chain.current.then(async () => {
+      try {
+        const saved = await saveSubscriptions(body);
+        confirmed.current = saved;
+        if (mySeq === seq.current) setDraft(saved);
+      } catch (e) {
+        if (mySeq === seq.current) setDraft(confirmed.current);
+        notify('error', e.message);
+      } finally {
+        if (mySeq === seq.current) setSaving(false);
+      }
+    });
+  }
+  const toggle = (id) => save(draft.includes(id) ? draft.filter((x) => x !== id) : [...draft, id]);
+  const allOn = sources.length > 0 && sources.every((s) => draft.includes(s.id));
+
+  return (
+    <section className="card my-subs" aria-busy={saving}>
+      <div className="card-head">
+        <div>
+          <h2>구독 게시판</h2>
+          <p className="card-sub">구독한 게시판의 공지만 ‘내 피드’에 모아 보여요</p>
+        </div>
+        <span className="card-count is-primary">{draft.filter((id) => active.has(id)).length}개 구독</span>
+      </div>
+      {status === 'loading' && <p className="side-empty">불러오는 중…</p>}
+      {status === 'error' && <p className="side-empty">게시판 목록을 불러오지 못했어요.</p>}
+      <div className="sub-chips">
+        {sources.map((s) => {
+          const on = draft.includes(s.id);
+          return (
+            <button key={s.id} type="button" className={`sub-chip${on ? ' is-on' : ''}`} aria-pressed={on} onClick={() => toggle(s.id)} title={s.name}>
+              <span aria-hidden="true">{on ? '✓' : '+'}</span>
+              {sourceMeta(s.id, s.name).label}
+            </button>
+          );
+        })}
+        {inactive.map((id) => (
+          <button key={id} type="button" className="sub-chip is-inactive" onClick={() => toggle(id)} title="지금은 수집하지 않는 게시판이에요. 눌러서 구독 해제">
+            {sourceMeta(id).label} · 수집 중지
+          </button>
+        ))}
+      </div>
+      {sources.length > 0 && (
+        <div className="sub-actions">
+          <button type="button" className="link-btn" onClick={() => save(allOn ? [] : sources.map((s) => s.id))}>
+            {allOn ? '모두 해제' : '모두 구독'}
+          </button>
+        </div>
+      )}
+    </section>
+  );
 }
 
 function BookmarkSection() {
@@ -85,7 +161,7 @@ function BookmarkSection() {
   );
 }
 
-// 마이페이지: 계정 정보·로그아웃·북마크. 구독(F-04)·관심 키워드(F-09)는 다음 단계에서 추가.
+// 마이페이지: 계정 정보·로그아웃·구독 게시판·북마크. 관심 키워드(F-09)는 다음 단계에서 추가.
 export default function MyPage() {
   const { status, me, logout } = useAuth();
   const [busy, setBusy] = useState(false);
@@ -115,7 +191,12 @@ export default function MyPage() {
           </button>
         </div>
       </div>
-      <BookmarkSection />
+      <div className="my-grid">
+        <div className="my-col">
+          <SubscriptionSection />
+        </div>
+        <BookmarkSection />
+      </div>
     </main>
   );
 }

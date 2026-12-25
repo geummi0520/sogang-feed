@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import NoticeCard from './NoticeCard';
 import { ChevronDown, SearchIcon } from './Icons';
 import { periodLabel } from '../utils/format';
@@ -17,8 +18,8 @@ function Skeleton() {
 }
 
 // 로딩 / 오류 / 결과 없음 / 목록 상태를 구분해서 보여준다(F-05).
-export default function NoticeList({ ref, list, query, period, onAllPeriod }) {
-  const { status, items, total, hasMore, moreStatus, error, loadMore, reload, refreshing, appendedFrom } = list;
+export default function NoticeList({ ref, list, query, period, onAllPeriod, feed = 'all', onFeed }) {
+  const { status, items, total, hasMore, moreStatus, error, loadMore, reload, refreshing, appendedFrom, subscriptionsEmpty } = list;
   const searching = Boolean(query);
   const meta =
     status === 'loading' || refreshing
@@ -30,7 +31,14 @@ export default function NoticeList({ ref, list, query, period, onAllPeriod }) {
   return (
     <section ref={ref} className="card list-card" aria-busy={status === 'loading' || refreshing}>
       <div className="card-head">
-        <h2>{searching ? '검색 결과' : '전체 공지'}</h2>
+        <div className="feed-tabs" role="tablist" aria-label="피드">
+          <button type="button" role="tab" aria-selected={feed === 'all'} className={feed === 'all' ? 'is-active' : ''} onClick={() => onFeed?.('all')}>
+            {searching ? '전체 검색' : '전체 공지'}
+          </button>
+          <button type="button" role="tab" aria-selected={feed === 'subscribed'} className={feed === 'subscribed' ? 'is-active' : ''} onClick={() => onFeed?.('subscribed')}>
+            내 피드
+          </button>
+        </div>
         <span className="card-meta">{meta}</span>
       </div>
 
@@ -44,7 +52,17 @@ export default function NoticeList({ ref, list, query, period, onAllPeriod }) {
         </div>
       )}
 
-      {status === 'ready' && !refreshing && items.length === 0 && (
+      {/* F-02: 구독이 비어 있으면 전체로 바꾸지 않고 구독 설정을 안내 */}
+      {status === 'ready' && !refreshing && subscriptionsEmpty && (
+        <div className="state-box">
+          <span className="state-icon"><SearchIcon width={28} height={28} /></span>
+          <p className="state-title">구독할 게시판을 선택해 주세요</p>
+          <p className="state-desc">마이페이지에서 게시판을 구독하면<br />그 게시판의 공지만 모아서 보여 드려요.</p>
+          <Link to="/me" className="btn btn-primary">구독 게시판 선택하기</Link>
+        </div>
+      )}
+
+      {status === 'ready' && !refreshing && !subscriptionsEmpty && items.length === 0 && (
         <div className="state-box">
           <span className="state-icon"><SearchIcon width={28} height={28} /></span>
           {searching ? (

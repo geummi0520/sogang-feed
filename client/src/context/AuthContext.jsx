@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import * as api from '../services/api';
+import { clearNoticeCache } from '../hooks/useNoticeList';
 
 // 로그인 상태: loading(확인 중) / guest / user. 새로고침하면 /api/me로 세션을 다시 확인한다.
 const AuthContext = createContext(null);
@@ -42,7 +43,18 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
-  const value = useMemo(() => ({ ...state, refresh, login, signup, logout }), [state, refresh, login, signup, logout]);
+  // 구독 변경(F-04): 저장 후 내 정보와 기억해 둔 목록(내 피드)을 갱신
+  const saveSubscriptions = useCallback(async (sources) => {
+    const r = await api.putSubscriptions(sources);
+    clearNoticeCache();
+    setState((s) => (s.me ? { ...s, me: { ...s.me, subscriptions: r.subscriptions } } : s));
+    return r.subscriptions;
+  }, []);
+
+  const value = useMemo(
+    () => ({ ...state, refresh, login, signup, logout, saveSubscriptions }),
+    [state, refresh, login, signup, logout, saveSubscriptions]
+  );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

@@ -27,8 +27,9 @@ async function request(path, { signal, method = 'GET', body } = {}) {
   return data;
 }
 
-export function fetchNotices({ q, sources, period, page = 1 }, opts) {
+export function fetchNotices({ q, sources, period, page = 1, feed }, opts) {
   const p = new URLSearchParams();
+  if (feed === 'subscribed') p.set('feed', 'subscribed');
   if (q) p.set('q', q);
   if (sources?.length) p.set('sources', sources.join(','));
   if (period) p.set('period', period);
@@ -50,3 +51,6 @@ export const addBookmark = (id) => request(`/api/me/bookmarks/${encodeURICompone
 export const removeBookmark = (id) => request(`/api/me/bookmarks/${encodeURIComponent(id)}`, { method: 'DELETE' });
 export const fetchBookmarks = (page = 1, opts) => request(`/api/me/bookmarks?page=${page}`, opts);
 export const recordView = (id) => request(`/api/notices/${encodeURIComponent(id)}/view`, { method: 'POST' });
+
+// F-04 구독
+export const putSubscriptions = (sources) => request('/api/me/subscriptions', { method: 'PUT', body: { sources } });
