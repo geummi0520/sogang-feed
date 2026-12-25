@@ -1049,7 +1049,6 @@ mark {
   text-decoration: underline;
 }
 
-
 /* 태블릿·모바일: 상단 필터 칩, 1열 */
 @media (max-width: 1023px) {
   .header-inner {
@@ -1090,7 +1089,11 @@ mark {
     scrollbar-width: none;
     margin-left: -24px;
     padding: 0 24px;
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    -webkit-mask-image: linear-gradient(
+      to right,
+      #000 calc(100% - 28px),
+      transparent
+    );
     mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
   }
   .chip-row::-webkit-scrollbar {
@@ -1657,7 +1660,7 @@ mark {
     margin-top: 18px;
   }
   .auth-skip {
-    margin-top: 14px;
+    margin-top: 30px;
   }
   .auth-back {
     top: 6px;
@@ -2267,7 +2270,7 @@ body::-webkit-scrollbar {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
+  gap: 3px;
   padding: 18px 0;
 }
 .side-rec li:first-child a {
@@ -2323,7 +2326,7 @@ body::-webkit-scrollbar {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 10px;
+    gap: 3px;
     height: 100%;
     padding: 18px 18px 16px;
     background: #fff;
@@ -2458,7 +2461,7 @@ body::-webkit-scrollbar {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 12px;
+  gap: 2px;
 }
 .reminder-title {
   font-size: 17px;
@@ -2494,10 +2497,10 @@ body::-webkit-scrollbar {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 40px;
-  padding: 0 14px;
+  height: 35px;
+  padding: 0 13px;
   border: 1px solid #d9d7d1;
-  border-radius: 12px;
+  border-radius: 11px;
   background: #fff;
   font-size: 14px;
   font-weight: 700;
