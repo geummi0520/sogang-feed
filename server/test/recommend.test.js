@@ -141,7 +141,7 @@ test('관련어: 키워드가 태그 사전 단어면 같은 태그의 다른 �
   assert.deepStrictEqual(relatedWords('gpu'), []);
 });
 
-test('점수: 제목 직접 1, 제목 관련어 0.6, 본문 직접 0.4, 본문 관련어 0.2, 없음 0', () => {
+test('점수: 제목 직접 1, 제목 강한 관련어 0.6, 본문 직접 0.4, 본문 강한 관련어 0.2, 없음 0', () => {
   assert.strictEqual(keywordScore(n('취업 박람회'), ['취업']).score, 1);
   assert.strictEqual(keywordScore(n('웹 개발 인턴 모집'), ['취업']).score, 0.6);
   assert.strictEqual(keywordScore(n('안내', '취업 지원'), ['취업']).score, 0.4);
@@ -150,7 +150,7 @@ test('점수: 제목 직접 1, 제목 관련어 0.6, 본문 직접 0.4, 본문 �
   // 키워드마다 가장 높은 경우 하나만: 제목 관련어(0.6)가 있으면 본문 직접(0.4)은 더하지 않음
   assert.strictEqual(keywordScore(n('인턴 모집', '취업 지원'), ['취업']).score, 0.6);
   // 여러 키워드 합은 1로 제한
-  assert.strictEqual(keywordScore(n('인턴 모집', '근로학생 모집'), ['취업', '장학']).score, 0.8); // 0.6 + 본문 관련어 0.2
+  assert.strictEqual(keywordScore(n('인턴 모집', '근로학생 모집'), ['취업', '장학']).score, 0.6); // 0.6 + 본문 약한 관련어 0
   assert.strictEqual(keywordScore(n('인턴 모집', '장학금'), ['취업', '장학']).score, 1); // 0.6 + 본문 직접 0.4
   assert.strictEqual(keywordScore(n('인턴 장학생 모집'), ['취업', '장학']).score, 1);
 });
@@ -177,4 +177,80 @@ test('관련어 확장으로 직접 일치가 관련어 일치보다 앞선다',
     { ...n('취업 특강'), id: 'k2' }, // 직접 1
   ];
   assert.deepStrictEqual(recommend(list, { keywords: ['취업'], now: NOW }).map((x) => x.notice.id), ['k2', 'k1']);
+});
+
+// ---- 관련어 강약·제외·영어 단어 경계 ----
+const ks = (title, kw, body = '') => keywordScore(n(title, body), kw).score;
+
+test('검토 사례 11개', () => {
+  assert.strictEqual(ks('웹 개발 인턴 모집', ['취업']), 0.6);
+  assert.strictEqual(ks('신입사원 채용 안내', ['취업']), 0.6);
+  assert.strictEqual(ks('청년 AI 교육생 모집', ['취업']), 0.3);
+  assert.strictEqual(ks('빅데이터 양성과정 모집', ['취업']), 0.3);
+  assert.strictEqual(ks('채용연계형 양성과정', ['취업']), 0.6);
+  assert.strictEqual(ks('등록금 납부 안내', ['등록금']), 1);
+  assert.strictEqual(ks('수강신청 안내', ['등록금']), 0);
+  assert.strictEqual(ks('job fair', ['job']), 1);
+  assert.strictEqual(ks('jobless', ['job']), 0);
+  assert.strictEqual(ks('패널 모집', ['대외활동']), 0.3);
+  assert.strictEqual(ks('전산제 안내', ['행사']), 0.6);
+});
+
+test('등록금은 관련어 대상·출발점 모두 제외, 학사는 대상에서만 제외', () => {
+  assert.strictEqual(ks('장학생 선발(등록금 전액)', ['수강신청']), 0);
+  assert.deepStrictEqual(recommend([{ ...n('장학생 선발(등록금 전액)'), id: 'x' }], { keywords: ['수강신청'], now: NOW }), []);
+  assert.deepStrictEqual(relatedWords('등록금'), []);
+  assert.ok(!relatedWords('휴학').includes('등록금'));
+  assert.strictEqual(ks('고촌학사 기숙사 모집', ['졸업']), 0);
+  assert.strictEqual(ks('수강신청 안내', ['학사']), 0.6);
+});
+
+test('약한 단어는 확장 출발점이 아니고 본문에서는 0점', () => {
+  assert.deepStrictEqual(relatedWords('교육생'), []);
+  assert.strictEqual(ks('교육생 모집', ['교육생']), 1); // 직접 일치는 인정
+  assert.strictEqual(ks('안내', ['취업'], '교육생 모집'), 0);
+  assert.deepStrictEqual(recommend([{ ...n('안내', '교육생 모집'), id: 'x' }], { keywords: ['취업'], now: NOW }), []);
+});
+
+test('관련어는 가장 높은 점수, 같으면 긴 단어를 이유로', () => {
+  const r = scoreNotice(n('채용연계형 양성과정'), { keywords: ['취업'], now: NOW });
+  assert.deepStrictEqual(r.reasons, ["'취업' 관련 키워드 '채용연계' 포함"]);
+  assert.deepStrictEqual(scoreNotice(n('신입사원 채용 안내'), { keywords: ['취업'], now: NOW }).reasons, ["'취업' 관련 키워드 '신입사원' 포함"]);
+  // 제목 약한(0.3)보다 본문 직접(0.4)이 높음
+  assert.strictEqual(ks('교육생 모집', ['취업'], '취업 연계'), 0.4);
+});
+
+test('영어·숫자 단어는 단어 단위(끝 s 허용), 한글 옆은 경계', () => {
+  assert.strictEqual(ks('LOTTE Job Cafe', ['job']), 1);
+  assert.strictEqual(ks('jobs for students', ['job']), 1);
+  assert.strictEqual(ks('AI중심대학 안내', ['ai']), 1);
+  assert.strictEqual(ks('SAINT 안내', ['ai']), 0);
+  assert.strictEqual(ks('fairness 안내', ['행사']), 0);
+  assert.strictEqual(ks('love affair', ['행사']), 0);
+  assert.strictEqual(ks('CAREER FAIR 안내', ['취업']), 0.6); // career(강한)
+  assert.strictEqual(ks('fair academic evaluation', ['행사']), 0.3); // fair는 약한 관련어
+});
+
+test('순위: 제목 약한 관련어(0.3) < 본문 직접 일치(0.4)', () => {
+  const list = [{ ...n('교육생 모집'), id: 'w' }, { ...n('안내', '취업 지원'), id: 'b' }];
+  assert.deepStrictEqual(recommend(list, { keywords: ['취업'], now: NOW }).map((x) => x.notice.id), ['b', 'w']);
+});
+
+test('경계: 오늘·구독 약한 관련어가 30일 전·비구독 강한 관련어를 앞설 수 있음(허용)', () => {
+  const list = [
+    { ...n('웹 인턴 모집'), id: 's', date: daysAgo(30), source: 'a' },
+    { ...n('교육생 모집'), id: 'w', date: NOW, source: 'b' },
+  ];
+  // s: (0.6*0.6 + 0) / 0.8 = 0.45, w: (0.6*0.3 + 0.15 + 0.05) / 0.8 = 0.475
+  assert.deepStrictEqual(recommend(list, { keywords: ['취업'], subscriptions: ['b'], now: NOW }).map((x) => x.notice.id), ['w', 's']);
+});
+
+test('이유 정렬: 약한 관련어보다 북마크 태그 이유가 앞', () => {
+  const r = scoreNotice({ ...n('청년 교육생 모집'), tags: ['취업'] }, { keywords: ['취업'], bookmarkTagSets: [['취업']], now: NOW });
+  assert.deepStrictEqual(r.reasons, ["북마크와 '취업' 태그 일치", "'취업' 관련 키워드 '교육생' 포함"]);
+});
+
+test('태그 사전(F-13)은 그대로', () => {
+  const { makeTags } = require('../algorithms/tagger');
+  assert.deepStrictEqual(makeTags('청년 AI 교육생 모집'), ['취업']);
 });

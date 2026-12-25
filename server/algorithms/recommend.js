@@ -6,9 +6,10 @@ const { TAG_RULES } = require('./tagger');
 
 const WEIGHTS = { keyword: 0.6, bookmark: 0.2, recency: 0.15, subscription: 0.05 };
 const TITLE_HIT = 1;
-const TITLE_RELATED = 0.6;
+const TITLE_RELATED = 0.6; // 강한 관련어
 const BODY_HIT = 0.4;
-const BODY_RELATED = 0.2;
+const TITLE_WEAK = 0.3; // 약한 관련어(제목에서만 인정)
+const BODY_RELATED = 0.2; // 본문 강한 관련어. 본문 약한 관련어는 0
 const RECENT_DAYS = 30;
 const LIMIT = 5;
 
@@ -16,50 +17,76 @@ const lower = (s) => (s || '').normalize('NFC').trim().toLowerCase();
 
 // 관련어 확장: 키워드가 F-13 태그 사전의 단어(또는 태그 이름)와 같으면, 같은 태그의 다른 단어를 관련어로 본다.
 // 예) '취업' → 채용·인턴·직무… / 사전에 없는 키워드는 관련어 없음
+// 태그 사전(F-13) 자체는 그대로 두고, 추천 K에서만 아래 두 목록으로 확장 범위를 좁힌다.
+// - 약한 관련어: 다른 뜻으로도 자주 쓰여 오탐이 많은 단어. 제목 0.3, 본문 0. 키워드 자체가 약한 단어면 확장하지 않음
+// - 확장 제외: 등록금(장학 공지 제목에 주로 나옴)은 관련어로도, 확장 출발점으로도 쓰지 않음.
+//   학사(고촌학사·대학사업단 등 부분 일치)는 관련어로만 쓰지 않음('학사' 키워드는 태그 이름으로 확장 가능)
+//   둘 다 직접 키워드로 넣으면 직접 일치는 그대로 인정
+const WEAK_WORDS = new Set(['교육생', '양성과정', '패널', '어워즈', '연구원', '이벤트', '근로학생', 'fair']);
+const NO_EXPAND = new Set(['등록금']); // 출발점·관련어 모두 제외
+const NOT_RELATED = new Set(['등록금', '학사']); // 관련어로 쓰지 않음
 const TAG_WORDS = Object.entries(TAG_RULES).map(([tag, words]) => [tag, [...new Set(words.map(lower))]]);
 function relatedWords(keyword) {
   const k = lower(keyword);
+  if (WEAK_WORDS.has(k) || NO_EXPAND.has(k)) return [];
   const out = new Set();
   for (const [tag, words] of TAG_WORDS) {
-    if (lower(tag) === k || words.includes(k)) for (const w of words) if (w !== k) out.add(w);
+    if (lower(tag) === k || words.includes(k)) for (const w of words) if (w !== k && !NOT_RELATED.has(w)) out.add(w);
   }
   return [...out];
 }
 
+// 영어·숫자로만 된 단어는 단어 단위로 맞춘다(job ≠ jobless, fair ≠ affair). 끝의 s 하나는 허용(jobs).
+// 한글 바로 옆은 경계로 본다(AI중심대학 → ai 일치). 그 밖의 단어는 부분 일치.
+const ASCII_WORD = /^[a-z0-9]+$/;
+const wordRe = new Map();
+function contains(text, word) {
+  if (!ASCII_WORD.test(word)) return text.includes(word);
+  if (!wordRe.has(word)) wordRe.set(word, new RegExp(`(?<![a-z0-9])${word}s?(?![a-z0-9])`));
+  return wordRe.get(word).test(text);
+}
+
+// 걸린 관련어 중 점수가 가장 높은 것 하나. 같은 점수면 긴 단어(채용연계 > 채용)
+function bestRelated(text, related, strongScore, weakScore) {
+  let best = null;
+  for (const w of related) {
+    const score = WEAK_WORDS.has(w) ? weakScore : strongScore;
+    if (score <= 0 || !contains(text, w)) continue;
+    if (!best || score > best.score || (score === best.score && w.length > best.word.length)) best = { word: w, score, weak: WEAK_WORDS.has(w) };
+  }
+  return best;
+}
+
 // K: 키워드마다 가장 높은 경우 하나만 점수로 친다
-//   제목 직접 1 > 제목 관련어 0.6 > 본문 직접 0.4 > 본문 관련어 0.2 > 없음 0
-// 키워드별 점수를 더하고 1로 제한(K = min(1, 합)). 키워드는 소문자로 정규화돼 저장됨(F-09). 대소문자 무시 부분 일치.
+//   제목 직접 1 > 제목 강한 관련어 0.6 > 본문 직접 0.4 > 제목 약한 관련어 0.3 > 본문 강한 관련어 0.2 > 없음 0
+// 키워드별 점수를 더하고 1로 제한(K = min(1, 합)). 키워드는 소문자로 정규화돼 저장됨(F-09). 대소문자 무시.
 function keywordScore(notice, keywords) {
   const title = lower(notice.title);
   const body = lower(notice.body);
   const titleHits = [];
-  const titleRelated = []; // [{ keyword, word }]
+  const titleRelated = []; // [{ keyword, word, weak }]
   const bodyHits = [];
   const bodyRelated = [];
   let sum = 0;
   for (const k of keywords) {
     const keyword = lower(k);
     if (!keyword) continue;
-    if (title.includes(keyword)) {
+    if (contains(title, keyword)) {
       titleHits.push(keyword);
       sum += TITLE_HIT;
       continue;
     }
     const related = relatedWords(keyword);
-    const inTitle = related.find((w) => title.includes(w));
-    if (inTitle) {
-      titleRelated.push({ keyword, word: inTitle });
-      sum += TITLE_RELATED;
-    } else if (body.includes(keyword)) {
-      bodyHits.push(keyword);
-      sum += BODY_HIT;
-    } else {
-      const inBody = related.find((w) => body.includes(w));
-      if (inBody) {
-        bodyRelated.push({ keyword, word: inBody });
-        sum += BODY_RELATED;
-      }
-    }
+    const options = [];
+    const t = bestRelated(title, related, TITLE_RELATED, TITLE_WEAK);
+    if (t) options.push({ score: t.score, add: () => titleRelated.push({ keyword, word: t.word, weak: t.weak }) });
+    if (contains(body, keyword)) options.push({ score: BODY_HIT, add: () => bodyHits.push(keyword) });
+    const b = bestRelated(body, related, BODY_RELATED, 0);
+    if (b) options.push({ score: b.score, add: () => bodyRelated.push({ keyword, word: b.word, weak: false }) });
+    if (!options.length) continue;
+    const best = options.reduce((x, y) => (y.score > x.score ? y : x));
+    best.add();
+    sum += best.score;
   }
   return { score: Math.min(1, sum), titleHits, titleRelated, bodyHits, bodyRelated };
 }
@@ -129,13 +156,16 @@ function scoreNotice(notice, { keywords = [], bookmarkTagSets = [], subscription
   }
   const score = activeWeight ? weighted / activeWeight : 0;
 
-  const reasons = [];
-  if (parts.keyword?.titleHits.length) reasons.push(`제목에 관심 키워드 ${quote(parts.keyword.titleHits)} 포함`);
-  for (const r of parts.keyword?.titleRelated ?? []) reasons.push(`'${r.keyword}' 관련 키워드 '${r.word}' 포함`);
-  if (parts.keyword?.bodyHits.length) reasons.push(`본문에 관심 키워드 ${quote(parts.keyword.bodyHits)} 포함`);
-  for (const r of parts.keyword?.bodyRelated ?? []) reasons.push(`본문에 '${r.keyword}' 관련 키워드 '${r.word}' 포함`);
-  if (parts.bookmark?.shared.length) reasons.push(`북마크와 ${quote(parts.bookmark.shared)} 태그 일치`);
-  if (parts.subscription) reasons.push('구독 중인 게시판의 공지');
+  // 이유는 중요한 순서로: 제목 키워드 > 제목 강한 관련어 > 북마크 태그 > 본문 키워드 > 제목 약한 관련어 > 본문 관련어 > 구독
+  // (화면은 맨 앞 1개만 보여준다)
+  const ranked = [];
+  if (parts.keyword?.titleHits.length) ranked.push([0, `제목에 관심 키워드 ${quote(parts.keyword.titleHits)} 포함`]);
+  for (const r of parts.keyword?.titleRelated ?? []) ranked.push([r.weak ? 4 : 1, `'${r.keyword}' 관련 키워드 '${r.word}' 포함`]);
+  if (parts.bookmark?.shared.length) ranked.push([2, `북마크와 ${quote(parts.bookmark.shared)} 태그 일치`]);
+  if (parts.keyword?.bodyHits.length) ranked.push([3, `본문에 관심 키워드 ${quote(parts.keyword.bodyHits)} 포함`]);
+  for (const r of parts.keyword?.bodyRelated ?? []) ranked.push([5, `본문에 '${r.keyword}' 관련 키워드 '${r.word}' 포함`]);
+  if (parts.subscription) ranked.push([6, '구독 중인 게시판의 공지']);
+  const reasons = ranked.sort((x, y) => x[0] - y[0]).map(([, text]) => text);
 
   return {
     score,
@@ -170,4 +200,4 @@ function recommend(candidates, { keywords = [], bookmarkTagSets = [], subscripti
     .map(({ notice, score, breakdown, reasons }) => ({ notice, score: round(score), breakdown, reasons }));
 }
 
-module.exports = { WEIGHTS, RECENT_DAYS, LIMIT, relatedWords, keywordScore, jaccard, bookmarkScore, recencyScore, subscriptionScore, scoreNotice, recommend };
+module.exports = { WEIGHTS, WEAK_WORDS, RECENT_DAYS, LIMIT, relatedWords, keywordScore, jaccard, bookmarkScore, recencyScore, subscriptionScore, scoreNotice, recommend };
