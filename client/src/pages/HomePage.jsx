@@ -9,6 +9,8 @@ import { LoginBanner, ReminderSlot, RecommendSlot } from '../components/Placehol
 import { useSources } from '../hooks/useSources';
 import { useAuth } from '../context/AuthContext';
 import { useNoticeList, saveScroll } from '../hooks/useNoticeList';
+import { useRecommend } from '../hooks/useRecommend';
+import RecommendList from '../components/RecommendList';
 import { DEFAULT_PERIOD, PERIODS } from '../utils/format';
 import { scrollToElement, scrollToTop } from '../utils/scroll';
 
@@ -26,11 +28,22 @@ export default function HomePage() {
 
   const { sources, status: sourcesStatus } = useSources();
   const { status: authStatus, me } = useAuth();
-  // 내 피드(F-04)는 로그인 사용자의 기본 탭(?feed=all이면 전체 공지). 비로그인은 전체 공지만.
+  // 탭: 내 피드(F-04, 로그인 기본) / 추천(F-10, ?feed=recommend) / 전체 공지(?feed=all). 비로그인은 전체 공지만.
+  // 검색 중에는 검색 결과가 우선이라 추천 탭 대신 전체 검색을 보여준다.
   // 로그인 상태를 확인하는 동안은 목록을 요청하지 않는다(전체 → 내 피드로 두 번 불러오며 깜빡이지 않게).
-  const feed = authStatus !== 'guest' && params.get('feed') !== 'all' ? 'subscribed' : 'all';
+  const rawFeed = params.get('feed');
+  const tab = authStatus === 'guest' || rawFeed === 'all' ? 'all' : rawFeed === 'recommend' ? (q ? 'all' : 'recommend') : 'subscribed';
+  const feed = tab === 'recommend' ? 'subscribed' : tab; // 목록 API용(추천 탭에서는 요청하지 않음)
   const listParams = useMemo(() => ({ q, sources: selected, period, feed }), [q, selected, period, feed]);
-  const list = useNoticeList(listParams, { enabled: authStatus !== 'loading' });
+  const list = useNoticeList(listParams, { enabled: authStatus !== 'loading' && tab !== 'recommend' });
+
+  // 추천: 범위(?scope=subscribed)·관심 키워드·구독이 바뀌면 다시 불러온다
+  const scope = params.get('scope') === 'subscribed' ? 'subscribed' : 'all';
+  const rec = useRecommend({
+    scope,
+    enabled: authStatus === 'user',
+    deps: [me?.keywords ?? [], me?.subscriptions ?? []],
+  });
 
   function update(fn) {
     const next = new URLSearchParams(params);
@@ -41,9 +54,10 @@ export default function HomePage() {
   const toggle = (id) => setSelected(selected.includes(id) ? selected.filter((s) => s !== id) : [...selected, id]);
   const setPeriod = (v) => update((p) => (v === DEFAULT_PERIOD ? p.delete('period') : p.set('period', v)));
   const setFeed = (v) => {
-    if (v === feed || (v === 'subscribed' && authStatus !== 'user')) return;
+    if (v === tab || (v !== 'all' && authStatus !== 'user')) return;
     update((p) => {
-      if (v === 'subscribed') {
+      if (v === 'recommend') p.set('feed', 'recommend');
+      else if (v === 'subscribed') {
         p.delete('feed');
         // 구독하지 않은 게시판이 선택돼 있으면 빼서 빈 결과가 되지 않게
         const keep = selected.filter((id) => me?.subscriptions.includes(id));
@@ -53,6 +67,7 @@ export default function HomePage() {
     });
     scrollToTop();
   };
+  const setScope = (v) => update((p) => (v === 'subscribed' ? p.set('scope', 'subscribed') : p.delete('scope')));
   // 내 피드에서는 구독한 게시판만 필터로 보여준다
   const filterSources = feed === 'subscribed' && me ? sources.filter((s) => me.subscriptions.includes(s.id)) : sources;
 
@@ -99,20 +114,28 @@ export default function HomePage() {
     }
   }, [q]);
 
+  const tabProps = { feed: tab, onFeed: setFeed, loggedIn: authStatus === 'user', searching: Boolean(q) };
+
   return (
     <main className="page home">
       <div className="home-left">
-        <FilterPanel {...panelProps} />
+        <FilterPanel {...panelProps} disabled={tab === 'recommend'} />
       </div>
       <div className="home-main">
         {/* 검색 중에는 안내·리마인더를 숨기고 결과를 먼저 보여준다(spec 5장) */}
         {!q && authStatus === 'guest' && <LoginBanner />}
         {!q && authStatus === 'user' && <ReminderSlot />}
-        <FilterChips {...chipProps} />
-        <NoticeList ref={listRef} list={list} query={q} period={period} onAllPeriod={() => setPeriod('all')} feed={feed} onFeed={setFeed} loggedIn={authStatus === 'user'} />
+        {tab === 'recommend' ? (
+          <RecommendList ref={listRef} rec={rec} scope={scope} onScope={setScope} tabs={tabProps} />
+        ) : (
+          <>
+            <FilterChips {...chipProps} />
+            <NoticeList ref={listRef} list={list} query={q} period={period} onAllPeriod={() => setPeriod('all')} tabs={tabProps} />
+          </>
+        )}
       </div>
       <div className="home-right">
-        {!q && <RecommendSlot loggedIn={authStatus === 'user'} />}
+        {!q && tab !== 'recommend' && <RecommendSlot loggedIn={authStatus === 'user'} rec={rec} onMore={() => setFeed('recommend')} />}
         <SourceStatus sources={sources} status={sourcesStatus} />
       </div>
       <ScrollTopButton targetRef={listRef} />

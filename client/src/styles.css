@@ -452,3 +452,27 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 .btn-dark { background: var(--text); color: #fff; height: 52px; }
 .btn-dark:hover { background: #000; }
 .kw-error { margin: 10px 0 0; }
+
+/* F-10 추천 */
+.rec-scope { display: flex; gap: 8px; margin: 4px 0 14px; }
+.rec-scope .chip { flex: none; height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid #dcdad4; background: #fff; font-size: 14px; font-weight: 600; color: var(--text-2); }
+.rec-scope .chip:hover { border-color: #bdbab2; }
+.rec-scope .chip.is-active { background: var(--text); border-color: var(--text); color: #fff; }
+.rec-note { font-size: 14px; color: var(--muted); line-height: 1.6; padding: 12px 14px; background: var(--surface-2); border-radius: 12px; margin-bottom: 4px; }
+.rec-note b { color: var(--text-2); }
+.rec-note a { color: var(--primary); font-weight: 700; margin-left: 4px; white-space: nowrap; }
+.rec-loading { padding: 40px 0 48px; text-align: center; color: var(--muted); font-size: 15px; }
+.rec-reasons { margin-top: 8px; display: flex; flex-direction: column; gap: 3px; }
+.rec-reasons li { font-size: 13px; color: var(--primary); font-weight: 600; }
+.rec-reasons li::before { content: '·'; margin-right: 6px; }
+.list-card .rec-reasons + * { margin-top: 0; }
+.side-note { margin-bottom: 12px; }
+.side-rec { display: flex; flex-direction: column; }
+.side-rec li + li { border-top: 1px solid var(--border); }
+.side-rec a { display: flex; flex-direction: column; gap: 4px; padding: 12px 0; }
+.side-rec-title { font-size: 15px; font-weight: 700; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.side-rec a:hover .side-rec-title { text-decoration: underline; }
+.side-rec-reason { font-size: 12px; color: var(--primary); font-weight: 600; }
+.side-more { margin-top: 8px; font-size: 14px; font-weight: 700; color: var(--text-2); text-decoration: underline; text-underline-offset: 3px; }
+.filter-panel.is-disabled .board-list, .filter-panel.is-disabled .segmented, .filter-panel.is-disabled .panel-label { opacity: .4; }
+.panel-note { font-size: 13px; color: var(--muted); line-height: 1.5; margin-bottom: 14px; padding: 10px 12px; background: var(--surface-2); border-radius: 10px; }

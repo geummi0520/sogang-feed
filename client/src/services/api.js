@@ -57,3 +57,7 @@ export const putSubscriptions = (sources) => request('/api/me/subscriptions', { 
 
 // F-09 관심 키워드
 export const putKeywords = (keywords) => request('/api/me/keywords', { method: 'PUT', body: { keywords } });
+
+// F-10 맞춤 추천(최대 5개) 또는 최근 공지 대체 목록
+export const fetchRecommend = (scope = 'all', opts) =>
+  request(`/api/recommend${scope === 'subscribed' ? '?scope=subscribed' : ''}`, opts);

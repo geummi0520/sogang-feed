@@ -19,7 +19,7 @@ function Skeleton() {
 }
 
 // 로딩 / 오류 / 결과 없음 / 목록 상태를 구분해서 보여준다(F-05).
-export default function NoticeList({ ref, list, query, period, onAllPeriod, feed, onFeed, loggedIn }) {
+export default function NoticeList({ ref, list, query, period, onAllPeriod, tabs }) {
   const { status, items, total, hasMore, moreStatus, error, loadMore, reload, refreshing, appendedFrom, subscriptionsEmpty } = list;
   const searching = Boolean(query);
   const meta =
@@ -32,7 +32,7 @@ export default function NoticeList({ ref, list, query, period, onAllPeriod, feed
   return (
     <section ref={ref} className="card list-card" aria-busy={status === 'loading' || refreshing}>
       <div className="card-head">
-        <FeedTabs feed={feed} onFeed={onFeed} loggedIn={loggedIn} searching={searching} />
+        <FeedTabs {...tabs} />
         <span className="card-meta">{meta}</span>
       </div>
 

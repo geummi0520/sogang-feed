@@ -2,9 +2,10 @@ import { sourceMeta } from '../utils/sourceMeta';
 import PeriodToggle from './PeriodToggle';
 
 // 데스크톱 좌측: 게시판(복수 선택)과 기간. 아무것도 고르지 않으면 전체 게시판.
-export default function FilterPanel({ sources, selected, onToggle, onClear, period, onPeriod }) {
+export default function FilterPanel({ disabled = false, sources, selected, onToggle, onClear, period, onPeriod }) {
   return (
-    <aside className="filter-panel">
+    <aside className={`filter-panel${disabled ? ' is-disabled' : ''}`} inert={disabled || undefined}>
+      {disabled && <p className="panel-note">추천에는 게시판·기간 필터가 적용되지 않아요.</p>}
       <h2 className="panel-label">게시판</h2>
       <ul className="board-list">
         <li>
