@@ -43,7 +43,8 @@ export const fetchSources = (opts) => request('/api/sources', opts);
 // F-03 인증
 export const fetchMe = (opts) => request('/api/me', opts);
 export const signup = (username, password) => request('/api/auth/signup', { method: 'POST', body: { username, password } });
-export const login = (username, password) => request('/api/auth/login', { method: 'POST', body: { username, password } });
+export const login = (username, password, remember = false) => request('/api/auth/login', { method: 'POST', body: { username, password, remember } });
+export const checkUsername = (username) => request(`/api/auth/username-check?username=${encodeURIComponent(username)}`);
 export const logout = () => request('/api/auth/logout', { method: 'POST' });
 
 // F-07 북마크

@@ -21,3 +21,4 @@ export const LogoMark = () => (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round"><path d="M6 8h12M6 12h12M6 16h8" /></svg>
   </span>
 );
+export const ChevronRight = (p) => (<svg {...base} {...p}><path d="m9 6 6 6-6 6" /></svg>);

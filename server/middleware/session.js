@@ -4,7 +4,7 @@ const { MongoStore } = require('connect-mongo');
 const mongoose = require('mongoose');
 const { SESSION_SECRET } = require('../config/env');
 
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000; // '로그인 상태 유지'를 켰을 때 쿠키 유지 기간
 
 function createSession() {
   if (!SESSION_SECRET) throw new Error('SESSION_SECRET이 비어 있습니다. .env를 확인하세요.');
@@ -28,4 +28,4 @@ function createSession() {
   });
 }
 
-module.exports = { createSession };
+module.exports = { createSession, WEEK_MS };

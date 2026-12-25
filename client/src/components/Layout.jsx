@@ -1,6 +1,5 @@
 import { Outlet, useLocation } from 'react-router-dom';
 import Header from './Header';
-import BottomNav from './BottomNav';
 import Footer from './Footer';
 import Toast from './Toast';
 
@@ -12,7 +11,6 @@ export default function Layout() {
       <Header />
       <Outlet />
       <Footer />
-      {!isDetail && <BottomNav />}
       <Toast />
     </div>
   );

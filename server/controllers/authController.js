@@ -3,7 +3,8 @@ const bcrypt = require('bcrypt');
 const User = require('../models/User');
 const Source = require('../models/Source');
 const { HttpError } = require('../utils/httpError');
-const { readCredentials } = require('../services/authValidation');
+const { readCredentials, USERNAME_RE } = require('../services/authValidation');
+const { WEEK_MS } = require('../middleware/session');
 
 const BCRYPT_ROUNDS = 10;
 const LOGIN_FAIL = '아이디 또는 비밀번호가 올바르지 않아요.';
@@ -13,8 +14,10 @@ const DUMMY_HASH = bcrypt.hashSync('dummy-password-for-timing', BCRYPT_ROUNDS);
 const promisify = (fn) => new Promise((resolve, reject) => fn((err) => (err ? reject(err) : resolve())));
 
 // 세션 고정 공격 방지: 로그인할 때 세션 ID를 새로 발급
-async function startSession(req, user) {
+// remember=false면 브라우저를 닫으면 사라지는 세션 쿠키('로그인 상태 유지' 해제), true면 7일 유지
+async function startSession(req, user, { remember = true } = {}) {
   await promisify((cb) => req.session.regenerate(cb));
+  req.session.cookie.maxAge = remember ? WEEK_MS : null;
   req.session.userId = String(user._id);
   await promisify((cb) => req.session.save(cb));
 }
@@ -44,8 +47,17 @@ async function login(req, res) {
   const user = await User.findOne({ username }).select('username passwordHash').lean();
   const ok = await bcrypt.compare(password, user ? user.passwordHash : DUMMY_HASH);
   if (!user || !ok) throw new HttpError(401, LOGIN_FAIL);
-  await startSession(req, user);
+  await startSession(req, user, { remember: req.body?.remember === true });
   res.json({ user: publicUser(user) });
+}
+
+// GET /api/auth/username-check?username= — 회원가입 '중복 확인'. 형식이 틀리면 400, 아니면 사용 가능 여부.
+// (가입 시에도 서버가 다시 확인하므로 이 결과는 안내용)
+async function checkUsername(req, res) {
+  const raw = req.query.username;
+  const name = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
+  if (!USERNAME_RE.test(name)) throw new HttpError(400, '아이디는 영문 소문자와 숫자로 4~20자여야 해요.');
+  res.json({ username: name, available: !(await User.exists({ username: name })) });
 }
 
 async function logout(req, res) {
@@ -54,4 +66,4 @@ async function logout(req, res) {
   res.status(204).end();
 }
 
-module.exports = { signup, login, logout };
+module.exports = { signup, login, logout, checkUsername };

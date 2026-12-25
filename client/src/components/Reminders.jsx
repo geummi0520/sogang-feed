@@ -1,10 +1,12 @@
 import { Link } from 'react-router-dom';
 import { SourceBadge, DeadlineBadge } from './Badges';
 import { sourceMeta } from '../utils/sourceMeta';
-import { deadlineStatus } from '../utils/deadline';
+import { deadlineStatus, deadlineDateText } from '../utils/deadline';
 import { BellIcon, CheckIcon } from './Icons';
 
 const sinceText = (n) => (n.basis === 'viewed' ? `마지막 확인 후 ${n.days}일` : `북마크한 지 ${n.days}일`);
+// 마감일이 있으면 마감일, 없으면 북마크·마지막 확인 후 경과일
+const whenText = (n) => deadlineDateText(n.deadline) || sinceText(n);
 
 // F-08 홈 맨 위 "이 공지 잊지 않으셨나요?" — 마감 7일 이내(24시간 미확인) 북마크 먼저, 그다음 72시간 넘게 다시 열지 않은 북마크. 최대 3개, 대상이 없으면 영역을 숨긴다.
 // 데스크톱: 분홍 카드 안에 흰 카드 3개 / 모바일·태블릿(1023px 이하): 카드 밖 제목 + 한 장의 분홍 카드에 줄 목록(시안)
@@ -30,8 +32,8 @@ function RemindersCompact({ items, onDismiss }) {
           <li key={n.id}>
             <Link to={`/notices/${n.id}`} className="reminders-m-link">
               <span className="reminders-m-meta">
-                <b>{sinceText(n)}</b>
                 <CompactDeadline deadline={n.deadline} />
+                <b>{whenText(n)}</b>
                 <span>{sourceMeta(n.source, n.sourceName).label}</span>
               </span>
               <span className="reminders-m-title">{n.title}</span>
@@ -49,7 +51,7 @@ function RemindersCompact({ items, onDismiss }) {
 // 모바일 줄 목록: 마감 상태를 글자로(지나지 않은 마감은 빨강, 마감됨은 회색)
 function CompactDeadline({ deadline }) {
   const st = deadlineStatus(deadline);
-  if (!st) return null;
+  if (!st || st.kind === 'later') return null; // 8일 이상 남은 마감은 옆의 날짜로 충분
   return <span className={`reminders-m-deadline${st.closed ? '' : ' is-urgent'}`}>{st.label}</span>;
 }
 
@@ -75,7 +77,7 @@ function RemindersWide({ items, onDismiss }) {
               <span className="reminder-title">{n.title}</span>
             </Link>
             <div className="reminder-foot">
-              <span className="reminder-since">{sinceText(n)}</span>
+              <span className="reminder-since">{whenText(n)}</span>
               <button type="button" className="reminder-ok" onClick={() => onDismiss(n)}>
                 <CheckIcon width={16} height={16} />
                 확인했어요
