@@ -5,12 +5,12 @@ import FilterChips from '../components/FilterChips';
 import NoticeList from '../components/NoticeList';
 import SourceStatus from '../components/SourceStatus';
 import ScrollTopButton from '../components/ScrollTopButton';
-import { LoginBanner, ReminderSlot, RecommendSlot } from '../components/Placeholders';
+import { LoginBanner, ReminderSlot } from '../components/Placeholders';
+import RecommendSide from '../components/RecommendSide';
 import { useSources } from '../hooks/useSources';
 import { useAuth } from '../context/AuthContext';
 import { useNoticeList, saveScroll } from '../hooks/useNoticeList';
 import { useRecommend } from '../hooks/useRecommend';
-import RecommendList from '../components/RecommendList';
 import { DEFAULT_PERIOD, PERIODS } from '../utils/format';
 import { scrollToElement, scrollToTop } from '../utils/scroll';
 
@@ -28,21 +28,19 @@ export default function HomePage() {
 
   const { sources, status: sourcesStatus } = useSources();
   const { status: authStatus, me } = useAuth();
-  // 탭: 내 피드(F-04, 로그인 기본) / 추천(F-10, ?feed=recommend) / 전체 공지(?feed=all). 비로그인은 전체 공지만.
-  // 검색 중에는 검색 결과가 우선이라 추천 탭 대신 전체 검색을 보여준다.
+  // 탭: 내 피드(F-04, 로그인 기본) / 전체 공지(?feed=all). 비로그인은 전체 공지만.
+  // 추천(F-10)은 목록 탭이 아니라 데스크톱 오른쪽 열·모바일 필터 위 카드로 보여준다.
   // 로그인 상태를 확인하는 동안은 목록을 요청하지 않는다(전체 → 내 피드로 두 번 불러오며 깜빡이지 않게).
   const rawFeed = params.get('feed');
-  const tab = authStatus === 'guest' || rawFeed === 'all' ? 'all' : rawFeed === 'recommend' ? (q ? 'all' : 'recommend') : 'subscribed';
-  const feed = tab === 'recommend' ? 'subscribed' : tab; // 목록 API용(추천 탭에서는 요청하지 않음)
+  const feed = authStatus === 'guest' || rawFeed === 'all' ? 'all' : 'subscribed';
   const listParams = useMemo(() => ({ q, sources: selected, period, feed }), [q, selected, period, feed]);
-  const list = useNoticeList(listParams, { enabled: authStatus !== 'loading' && tab !== 'recommend' });
+  const list = useNoticeList(listParams, { enabled: authStatus !== 'loading' });
 
-  // 추천: 범위(?scope=subscribed)·관심 키워드·구독이 바뀌면 다시 불러온다
-  const scope = params.get('scope') === 'subscribed' ? 'subscribed' : 'all';
+  // 추천: 항상 전체 게시판 기준(scope=all). 관심 키워드·구독이 바뀌면 다시 불러온다
   const rec = useRecommend({
-    scope,
+    scope: 'all',
     enabled: authStatus === 'user',
-    deps: [me?.keywords ?? [], me?.subscriptions ?? []],
+    deps: [me?.username ?? '', me?.keywords ?? [], me?.subscriptions ?? []],
   });
 
   function update(fn) {
@@ -54,10 +52,9 @@ export default function HomePage() {
   const toggle = (id) => setSelected(selected.includes(id) ? selected.filter((s) => s !== id) : [...selected, id]);
   const setPeriod = (v) => update((p) => (v === DEFAULT_PERIOD ? p.delete('period') : p.set('period', v)));
   const setFeed = (v) => {
-    if (v === tab || (v !== 'all' && authStatus !== 'user')) return;
+    if (v === feed || (v === 'subscribed' && authStatus !== 'user')) return;
     update((p) => {
-      if (v === 'recommend') p.set('feed', 'recommend');
-      else if (v === 'subscribed') {
+      if (v === 'subscribed') {
         p.delete('feed');
         // 구독하지 않은 게시판이 선택돼 있으면 빼서 빈 결과가 되지 않게
         const keep = selected.filter((id) => me?.subscriptions.includes(id));
@@ -67,7 +64,6 @@ export default function HomePage() {
     });
     scrollToTop();
   };
-  const setScope = (v) => update((p) => (v === 'subscribed' ? p.set('scope', 'subscribed') : p.delete('scope')));
   // 내 피드에서는 구독한 게시판만 필터로 보여준다
   const filterSources = feed === 'subscribed' && me ? sources.filter((s) => me.subscriptions.includes(s.id)) : sources;
 
@@ -114,28 +110,24 @@ export default function HomePage() {
     }
   }, [q]);
 
-  const tabProps = { feed: tab, onFeed: setFeed, loggedIn: authStatus === 'user', searching: Boolean(q) };
+  const tabProps = { feed, onFeed: setFeed, loggedIn: authStatus === 'user', searching: Boolean(q) };
 
   return (
     <main className="page home">
       <div className="home-left">
-        <FilterPanel {...panelProps} disabled={tab === 'recommend'} />
+        <FilterPanel {...panelProps} />
       </div>
       <div className="home-main">
         {/* 검색 중에는 안내·리마인더를 숨기고 결과를 먼저 보여준다(spec 5장) */}
         {!q && authStatus === 'guest' && <LoginBanner />}
         {!q && authStatus === 'user' && <ReminderSlot />}
-        {tab === 'recommend' ? (
-          <RecommendList ref={listRef} rec={rec} scope={scope} onScope={setScope} tabs={tabProps} />
-        ) : (
-          <>
-            <FilterChips {...chipProps} />
-            <NoticeList ref={listRef} list={list} query={q} period={period} onAllPeriod={() => setPeriod('all')} tabs={tabProps} />
-          </>
-        )}
+        {/* 모바일·태블릿: 시안처럼 필터 위에 가로로 넘기는 추천 카드(데스크톱은 오른쪽 열) */}
+        {!q && authStatus === 'user' && <RecommendSide me={me} rec={rec} variant="strip" />}
+        <FilterChips {...chipProps} />
+        <NoticeList ref={listRef} list={list} query={q} period={period} onAllPeriod={() => setPeriod('all')} tabs={tabProps} />
       </div>
       <div className="home-right">
-        {!q && tab !== 'recommend' && <RecommendSlot loggedIn={authStatus === 'user'} rec={rec} onMore={() => setFeed('recommend')} />}
+        {!q && authStatus !== 'loading' && <RecommendSide me={authStatus === 'user' ? me : null} rec={rec} />}
         <SourceStatus sources={sources} status={sourcesStatus} />
       </div>
       <ScrollTopButton targetRef={listRef} />

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useBookmarks } from '../context/BookmarkContext';
 import { fetchBookmarks } from '../services/api';
@@ -122,6 +122,15 @@ function KeywordSection() {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const keywords = me.keywords;
+  // 홈 추천 안내의 "키워드 등록하기"(/me#keywords)로 들어오면 이 영역으로 이동하고 입력칸에 포커스
+  const location = useLocation();
+  const sectionRef = useRef(null);
+  const inputRef = useRef(null);
+  useEffect(() => {
+    if (location.hash !== '#keywords') return;
+    sectionRef.current?.scrollIntoView({ block: 'start' });
+    inputRef.current?.focus({ preventScroll: true });
+  }, [location.hash]);
 
   async function save(next, onDone) {
     setSaving(true);
@@ -147,7 +156,7 @@ function KeywordSection() {
   }
 
   return (
-    <section className="card my-keywords" aria-busy={saving}>
+    <section ref={sectionRef} id="keywords" className="card my-keywords" aria-busy={saving}>
       <div className="card-head">
         <div>
           <h2>관심 키워드</h2>
@@ -171,6 +180,7 @@ function KeywordSection() {
       )}
       <form className="kw-form" onSubmit={add}>
         <input
+          ref={inputRef}
           value={input}
           onChange={(e) => { setInput(e.target.value); setError(''); }}
           placeholder="키워드 입력 (예: 인턴)"
@@ -215,7 +225,8 @@ function BookmarkSection() {
           <span className="state-icon"><StarIcon width={26} height={26} /></span>
           <p className="state-title">아직 북마크한 공지가 없어요</p>
           <p className="state-desc">공지 옆의 별을 누르면 여기에 모아 둘 수 있어요.</p>
-          <Link to="/" className="btn btn-primary">공지 보러 가기</Link>
+          {/* 홈의 예전 스크롤 위치로 복원하지 않고 맨 위에서 시작(헤더 로고와 같은 방식) */}
+          <Link to="/" state={{ fresh: true }} className="btn btn-primary">공지 보러 가기</Link>
         </div>
       )}
       {list.status === 'ready' && list.items.length > 0 && (
