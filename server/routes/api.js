@@ -3,6 +3,7 @@ const { listNotices, getNotice, recordView } = require('../controllers/noticesCo
 const { addBookmark, removeBookmark, listBookmarks } = require('../controllers/bookmarksController');
 const { listSources } = require('../controllers/sourcesController');
 const { getRecommend } = require('../controllers/recommendController');
+const { listReminders, dismissReminder } = require('../controllers/remindersController');
 const { health } = require('../controllers/healthController');
 const { signup, login, logout } = require('../controllers/authController');
 const { getMe, putSubscriptions, putKeywords } = require('../controllers/meController');
@@ -20,6 +21,8 @@ router.get('/notices/:id', getNotice);
 router.post('/notices/:id/view', requireAuth, recordView);
 router.get('/sources', listSources);
 router.get('/recommend', getRecommend);
+router.get('/reminders', requireAuth, listReminders);
+router.post('/reminders/:noticeId/dismiss', requireAuth, dismissReminder);
 
 router.post('/auth/signup', signupLimit, signup);
 router.post('/auth/login', loginLimit, login);

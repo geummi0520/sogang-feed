@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import * as api from '../services/api';
 import { useAuth } from './AuthContext';
 import { clearNoticeCache } from '../hooks/useNoticeList';
+import { dropReminder } from '../hooks/useReminders';
 
 // 북마크 상태를 화면 사이에서 공유한다.
 // 서버가 준 notice.bookmarked 위에, 이 세션에서 누른 결과(overrides)를 덮어써서
@@ -43,7 +44,10 @@ export function BookmarkProvider({ children }) {
       pending.current.add(id);
       setOne(id, !current); // 먼저 화면에 반영하고, 실패하면 되돌린다
       try {
-        if (current) await api.removeBookmark(id);
+        if (current) {
+          await api.removeBookmark(id);
+          dropReminder(id); // 북마크를 해제하면 리마인더에서도 빠진다
+        }
         else await api.addBookmark(id);
       } catch (e) {
         setOne(id, current);

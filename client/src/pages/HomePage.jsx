@@ -5,11 +5,14 @@ import FilterChips from '../components/FilterChips';
 import NoticeList from '../components/NoticeList';
 import SourceStatus from '../components/SourceStatus';
 import ScrollTopButton from '../components/ScrollTopButton';
-import { LoginBanner, ReminderSlot } from '../components/Placeholders';
+import { LoginBanner } from '../components/Placeholders';
+import Reminders from '../components/Reminders';
+import { useReminders } from '../hooks/useReminders';
 import RecommendSide from '../components/RecommendSide';
 import { useSources } from '../hooks/useSources';
 import { useAuth } from '../context/AuthContext';
 import { useNoticeList, saveScroll } from '../hooks/useNoticeList';
+import { useBookmarks } from '../context/BookmarkContext';
 import { useRecommend } from '../hooks/useRecommend';
 import { DEFAULT_PERIOD, PERIODS } from '../utils/format';
 import { scrollToElement, scrollToTop } from '../utils/scroll';
@@ -37,6 +40,14 @@ export default function HomePage() {
   const list = useNoticeList(listParams, { enabled: authStatus !== 'loading' });
 
   // 추천: 항상 전체 게시판 기준(scope=all). 관심 키워드·구독이 바뀌면 다시 불러온다
+  const { notify } = useBookmarks();
+  // 리마인더(F-08): 홈에 들어올 때마다 새로 조회
+  const reminders = useReminders({
+    username: me?.username ?? null,
+    enabled: authStatus === 'user',
+    onError: (e) => notify('error', e.message),
+  });
+
   const rec = useRecommend({
     scope: 'all',
     enabled: authStatus === 'user',
@@ -120,7 +131,7 @@ export default function HomePage() {
       <div className="home-main">
         {/* 검색 중에는 안내·리마인더를 숨기고 결과를 먼저 보여준다(spec 5장) */}
         {!q && authStatus === 'guest' && <LoginBanner />}
-        {!q && authStatus === 'user' && <ReminderSlot />}
+        {!q && authStatus === 'user' && <Reminders items={reminders.items} onDismiss={reminders.dismiss} />}
         {/* 모바일·태블릿: 시안처럼 필터 위에 가로로 넘기는 추천 카드(데스크톱은 오른쪽 열) */}
         {!q && authStatus === 'user' && <RecommendSide me={me} rec={rec} variant="strip" />}
         <FilterChips {...chipProps} />

@@ -493,3 +493,33 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
   .rec-prompt-title { font-size: 17px; font-weight: 800; letter-spacing: -0.02em; }
 }
 .my-keywords { scroll-margin-top: calc(var(--header-h) + 16px); }
+
+/* F-08 북마크 리마인더 (시안: 연분홍 카드 안에 흰 카드 3개) */
+.reminders { background: #fdf1f2; border-color: var(--primary-line); padding: 24px 28px 28px; }
+.reminders-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; margin-bottom: 18px; }
+.reminders .bell { background: var(--primary); color: #fff; align-self: center; }
+.reminders-text h2 { font-size: 21px; font-weight: 800; letter-spacing: -0.02em; }
+.reminders-text p { font-size: 14px; color: var(--muted); margin-top: 2px; }
+.reminders-count { color: var(--primary); font-weight: 800; font-size: 16px; align-self: start; padding-top: 4px; }
+.reminder-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.reminder-item { display: flex; flex-direction: column; justify-content: space-between; gap: 14px; background: #fff; border: 1px solid var(--primary-line); border-radius: 16px; padding: 18px 18px 16px; min-width: 0; }
+.reminder-link { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.reminder-title { font-size: 17px; font-weight: 700; line-height: 1.45; letter-spacing: -0.01em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.reminder-link:hover .reminder-title { text-decoration: underline; text-underline-offset: 3px; }
+.reminder-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.reminder-since { font-size: 13px; color: var(--muted); }
+.reminder-ok { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border: 1px solid #d9d7d1; border-radius: 12px; background: #fff; font-size: 14px; font-weight: 700; color: var(--text); transition: background-color .18s ease, border-color .18s ease; }
+.reminder-ok:hover { background: var(--surface-2); border-color: #c9c6be; }
+@media (max-width: 1279px) and (min-width: 1024px) {
+  .reminder-list { grid-template-columns: minmax(0, 1fr); }
+  .reminder-item { flex-direction: row; align-items: center; }
+  .reminder-foot { flex-direction: column; align-items: flex-end; flex: none; }
+}
+@media (max-width: 1023px) {
+  .reminder-list { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+}
+@media (max-width: 767px) {
+  .reminders { padding: 20px 18px 20px; }
+  .reminders-text h2 { font-size: 18px; }
+  .reminders-text p { font-size: 13px; }
+}

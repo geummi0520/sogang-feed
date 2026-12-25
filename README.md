@@ -14,6 +14,7 @@
 | 게시판 구독 (F-04) | 구독한 게시판만 모은 "내 피드" |
 | 공지 상세 (F-06) | 미리보기, 출처, 날짜, 원문 링크 |
 | 북마크 (F-07) | 저장·해제, 마이페이지 목록, 열람 기록 |
+| 북마크 리마인더 (F-08) | 72시간 넘게 다시 열지 않은 북마크를 홈 맨 위에 최대 3개 표시, "확인했어요"로 숨김 |
 | 관심 키워드 (F-09) | 최대 10개, 공지 제목에서 강조 |
 | 맞춤 추천 (F-10) | 키워드·북마크 태그·최신성·구독 점수로 최대 5개 추천, 추천 이유 표시 |
 | 수집 상태 (F-11) | 게시판별 마지막 정상 수집 시각과 상태(정상·지연·수집 전) |
@@ -63,6 +64,17 @@ npm --prefix server run crawl -- --source=computing  # 특정 게시판만
 4. 공지 데이터가 없으면 `npm --prefix server run crawl`로 먼저 수집합니다.
 5. 테스트: `npm --prefix server test`
 
+### 시연용 계정 (리마인더 확인)
+
+리마인더는 북마크하고 72시간이 지나야 보여서, 시연용 계정을 만드는 스크립트를 두었습니다. 사용자 북마크의 저장·열람 시각만 과거로 두고, 공지 데이터의 날짜는 바꾸지 않습니다.
+
+```bash
+npm --prefix server run seed:demo -- --password=<8자 이상 비밀번호> [--username=demo2026]
+```
+
+- 계정이 없으면 만들고, 있으면 초기화합니다. 비밀번호는 저장소에 남기지 않도록 실행할 때 지정합니다(`.env`의 `DEMO_PASSWORD`도 가능).
+- 북마크 5개를 넣습니다: 북마크한 지 4일 3개, 열람 후 5일 1개(리마인더 대상), 방금 열어 본 1개(대상 아님). 관심 키워드는 장학·인턴입니다.
+
 ## 배포 (Render)
 
 - Build Command: `npm run build` (server·client 설치, client 빌드)
@@ -76,9 +88,9 @@ npm --prefix server run crawl -- --source=computing  # 특정 게시판만
 client/            React (Vite)
 server/
   routes/ controllers/ models/ middleware/ services/ utils/
-  algorithms/      tagger.js(태그 규칙), recommend.js(추천 점수)
+  algorithms/      tagger.js(태그 규칙), recommend.js(추천 점수), reminder.js(리마인더 판단)
   crawler/         adapters/(게시판별 파서), normalize.js, scheduler.js
-  scripts/crawl.js npm run crawl
+  scripts/         crawl.js(npm run crawl), seedDemo.js(npm run seed:demo)
   test/            node --test 단위 테스트
 ```
 

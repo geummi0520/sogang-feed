@@ -5,6 +5,7 @@
   "scripts": {
     "crawl": "node scripts/crawl.js",
     "retag": "node scripts/retag.js",
+    "seed:demo": "node scripts/seedDemo.js",
     "test": "node --test",
     "start": "node index.js",
     "dev": "node --watch index.js"

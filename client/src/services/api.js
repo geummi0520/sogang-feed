@@ -61,3 +61,7 @@ export const putKeywords = (keywords) => request('/api/me/keywords', { method: '
 // F-10 맞춤 추천(최대 5개) 또는 최근 공지 대체 목록
 export const fetchRecommend = (scope = 'all', opts) =>
   request(`/api/recommend${scope === 'subscribed' ? '?scope=subscribed' : ''}`, opts);
+
+// F-08 북마크 리마인더
+export const fetchReminders = (opts) => request('/api/reminders', opts);
+export const dismissReminder = (noticeId) => request(`/api/reminders/${noticeId}/dismiss`, { method: 'POST' });

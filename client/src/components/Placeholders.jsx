@@ -1,7 +1,7 @@
 import { Link, useLocation } from 'react-router-dom';
 import { BellIcon } from './Icons';
 
-// 로그인 전 안내 배너. 로그인 기능(F-03)을 붙이면 로그인 상태에서는 리마인더(F-08)로 바뀐다.
+// 로그인 전 안내 배너. 로그인하면 이 자리에 리마인더(F-08)가 보인다.
 export function LoginBanner() {
   const location = useLocation();
   const from = { from: location.pathname + location.search };
@@ -18,9 +18,4 @@ export function LoginBanner() {
       </div>
     </section>
   );
-}
-
-// 북마크 리마인더(F-08) 자리. 로그인·북마크 기능 이후 연결.
-export function ReminderSlot() {
-  return null;
 }

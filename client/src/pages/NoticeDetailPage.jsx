@@ -4,6 +4,7 @@ import { fetchNotice, fetchNotices, recordView } from '../services/api';
 import BookmarkButton from '../components/BookmarkButton';
 import Highlight from '../components/Highlight';
 import { useAuth } from '../context/AuthContext';
+import { dropReminder } from '../hooks/useReminders';
 import { SourceBadge, DeadlineBadge, NewBadge } from '../components/Badges';
 import { ChevronLeft, ExternalIcon, FileIcon, ShareIcon } from '../components/Icons';
 import { formatDate, formatDateWithWeekday, hostOf } from '../utils/format';
@@ -59,7 +60,10 @@ export default function NoticeDetailPage() {
 
   // 실제로 상세를 열었을 때 열람 기록(로그인 사용자, 북마크한 공지만 서버가 반영). 실패해도 화면에는 영향 없음.
   useEffect(() => {
-    if (authStatus === 'user' && notice?.id === id) recordView(id).catch(() => {});
+    if (authStatus === 'user' && notice?.id === id) {
+      dropReminder(id); // 열람하면 리마인더에서 즉시 빠진다(F-08)
+      recordView(id).catch(() => {});
+    }
   }, [authStatus, notice, id]);
   const [expanded, setExpanded] = useState(false);
 
