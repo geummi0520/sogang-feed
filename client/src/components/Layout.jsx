@@ -1,6 +1,5 @@
 import { Outlet, useLocation } from 'react-router-dom';
 import Header from './Header';
-import Footer from './Footer';
 import Toast from './Toast';
 
 export default function Layout() {
@@ -10,7 +9,6 @@ export default function Layout() {
     <div className={`app${isDetail ? ' app-detail' : ''}`}>
       <Header />
       <Outlet />
-      <Footer />
       <Toast />
     </div>
   );
