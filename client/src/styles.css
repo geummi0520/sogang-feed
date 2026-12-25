@@ -515,11 +515,22 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
   .reminder-item { flex-direction: row; align-items: center; }
   .reminder-foot { flex-direction: column; align-items: flex-end; flex: none; }
 }
+/* 모바일·태블릿 리마인더(시안): 카드 밖 빨간 제목, 한 장의 분홍 카드 안 줄 목록, 오른쪽 동그란 체크 */
+.reminders-m { display: none; }
 @media (max-width: 1023px) {
-  .reminder-list { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-}
-@media (max-width: 767px) {
-  .reminders { padding: 20px 18px 20px; }
-  .reminders-text h2 { font-size: 18px; }
-  .reminders-text p { font-size: 13px; }
+  .reminders { display: none; }
+  .reminders-m { display: block; }
+  .reminders-m-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .reminders-m-head h2 { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; color: var(--primary); }
+  .reminders-m-head span { font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .reminders-m-list { background: #fdf1f2; border: 1px solid var(--primary-line); border-radius: 18px; padding: 4px 18px; }
+  .reminders-m-list li { display: flex; align-items: center; gap: 12px; padding: 16px 0; }
+  .reminders-m-list li + li { border-top: 1px solid var(--primary-line); }
+  .reminders-m-link { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .reminders-m-meta { display: flex; flex-wrap: wrap; align-items: center; font-size: 13px; color: var(--muted); }
+  .reminders-m-meta > * + *::before { content: '·'; margin: 0 5px; color: var(--muted); font-weight: 400; }
+  .reminders-m-meta b { font-weight: 700; color: var(--primary); }
+  .reminders-m-title { font-size: 16px; font-weight: 700; line-height: 1.45; letter-spacing: -0.01em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .reminders-m-ok { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; background: #fff; border: 1px solid var(--primary-line); color: var(--primary); transition: background-color .18s ease; }
+  .reminders-m-ok:hover { background: var(--primary-soft); }
 }
