@@ -55,7 +55,7 @@ async function getNotice(req, res) {
   const sources = await loadSources();
   const doc = await Notice.findOne(
     { _id: id, source: { $in: sources.readable } },
-    { searchableText: 0 } // F-06: 상세는 허용 범위 미리보기(excerpt)만 제공
+    {}
   ).lean();
   if (!doc) throw new HttpError(404, '공지를 찾을 수 없습니다.');
 
@@ -64,7 +64,7 @@ async function getNotice(req, res) {
   res.json({
     ...toListItem(doc, { sourceNames: sources.names, now, bookmarkedIds: marked }),
     category: doc.category ?? null,
-    excerpt: doc.excerpt || '',
+    body: doc.searchableText ?? doc.excerpt ?? '', // F-06: 수집한 본문 평문 전체(줄바꿈 유지)
     views: doc.views ?? null,
     crawledAt: doc.crawledAt,
   });

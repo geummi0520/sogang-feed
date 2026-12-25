@@ -2,7 +2,7 @@
 const { makeTags } = require('../algorithms/tagger');
 
 const EXCERPT_MAX = 500;
-const SEARCHABLE_MAX = 3000;
+const SEARCHABLE_MAX = 20000; // 상세 화면에 본문 전체를 보여주므로 넉넉히(12/26: 3000 → 20000)
 const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 
 // 제목 속 마감 표기 원문(spec F-08 마감 표기 처리)
@@ -74,6 +74,15 @@ function isAllowedUrl(url, allowedHosts) {
   }
 }
 
+// 상세 평문 -> excerpt(한 줄 요약)·searchableText(줄바꿈 유지한 본문, 검색·상세 표시용). 이메일은 가린다.
+function bodyFields(bodyText) {
+  const plain = (bodyText || '').replace(EMAIL_RE, '[이메일 생략]');
+  return {
+    excerpt: plain.replace(/\s+/g, ' ').trim().slice(0, EXCERPT_MAX),
+    searchableText: plain.slice(0, SEARCHABLE_MAX),
+  };
+}
+
 // bodyText: 이번에 받은 상세 평문(없으면 undefined -> excerpt/searchableText를 건드리지 않음)
 function normalizeNotice(sourceId, raw, { allowedHosts, bodyText, now = new Date() }) {
   const title = (raw.title || '').replace(/\s+/g, ' ').trim();
@@ -95,17 +104,12 @@ function normalizeNotice(sourceId, raw, { allowedHosts, bodyText, now = new Date
   };
   doc.deadline = parseDeadline(doc.deadlineRaw, date);
 
-  if (bodyText !== undefined) {
-    const plain = (bodyText || '').replace(EMAIL_RE, '[이메일 생략]');
-    const oneLine = plain.replace(/\s+/g, ' ').trim();
-    doc.excerpt = oneLine.slice(0, EXCERPT_MAX);
-    // 상세를 받았으면 빈 문자열이라도 저장(이미지만 있는 공지). null = 아직 상세 미확보.
-    doc.searchableText = plain.slice(0, SEARCHABLE_MAX);
-  }
+  // 상세를 받았으면 빈 문자열이라도 저장(이미지만 있는 공지). null = 아직 상세 미확보.
+  if (bodyText !== undefined) Object.assign(doc, bodyFields(bodyText));
   // 태그는 제목으로만, 매번 다시 계산 -> 사전을 바꾸면 기존 공지에도 반영된다.
   // 본문까지 보면 "휴학생 불가"(학사), "성적 증명서"(학사), 링크의 careers(취업) 같은 오탐이 많았다(12/23 확인).
   doc.tags = makeTags(title);
   return doc;
 }
 
-module.exports = { normalizeNotice, extractDeadline, parseDeadline, parseKstDate };
+module.exports = { normalizeNotice, bodyFields, SEARCHABLE_MAX, extractDeadline, parseDeadline, parseKstDate };

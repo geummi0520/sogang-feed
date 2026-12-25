@@ -1,4 +1,6 @@
+import { useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { useHeightVar } from '../hooks/useHeightVar';
 import SearchBar from './SearchBar';
 import { LogoMark, UserIcon } from './Icons';
 import { useAuth } from '../context/AuthContext';
@@ -9,8 +11,10 @@ export default function Header() {
   const location = useLocation();
   // 로그인 후 지금 보던 화면으로 돌아오게 현재 위치를 넘긴다
   const from = { from: location.pathname + location.search };
+  const ref = useRef(null);
+  useHeightVar(ref, '--header-real-h');
   return (
-    <header className="header">
+    <header className="header" ref={ref}>
       <div className="header-inner">
         <Link to="/" state={location.pathname === '/' ? null : { fresh: true }} className="logo" onClick={() => location.pathname === '/' && scrollToTop()}>
           <LogoMark />
