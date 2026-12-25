@@ -12,7 +12,7 @@
 | 통합 목록·검색 (F-02, F-05) | 최신순 목록, 검색어·복수 게시판·기간·피드 범위 조합 검색 |
 | 회원가입·로그인 (F-03) | 자체 계정, bcrypt 해시, 세션(MongoDB 저장) |
 | 게시판 구독 (F-04) | 구독한 게시판만 모은 "내 피드" |
-| 공지 상세 (F-06) | 미리보기, 출처, 날짜, 원문 링크 |
+| 공지 상세 (F-06) | 본문(길면 접기·펼치기), 출처, 날짜, 원문 링크 |
 | 북마크 (F-07) | 저장·해제, 마이페이지 목록, 열람 기록 |
 | 북마크 리마인더 (F-08) | 마감 7일 이내(24시간 미확인) 북마크를 먼저, 그다음 72시간 넘게 다시 열지 않은 북마크를 홈 맨 위에 최대 3개 표시, "확인했어요"로 숨김 |
 | 마감 배지 (F-08) | 제목의 마감 표기에서 마감일을 계산해 "1/15 마감"·"D-3"·"오늘 마감"·"마감됨" 표시 |
@@ -91,7 +91,7 @@ server/
   routes/ controllers/ models/ middleware/ services/ utils/
   algorithms/      tagger.js(태그 규칙), recommend.js(추천 점수), reminder.js(리마인더 판단)
   crawler/         adapters/(게시판별 파서), normalize.js, scheduler.js
-  scripts/         crawl.js(npm run crawl), seedDemo.js(npm run seed:demo), retag.js(npm run retag: 저장된 제목으로 태그·마감 재계산)
+  scripts/         crawl.js(npm run crawl), seedDemo.js(npm run seed:demo), retag.js(npm run retag: 저장된 제목으로 태그·마감 재계산), refetchBodies.js(npm run refetch-bodies: 잘린 본문 다시 받기)
   test/            node --test 단위 테스트
 ```
 

@@ -1,16 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { fetchNotice, fetchNotices, recordView } from '../services/api';
 import BookmarkButton from '../components/BookmarkButton';
 import Highlight from '../components/Highlight';
 import { useAuth } from '../context/AuthContext';
 import { dropReminder } from '../hooks/useReminders';
+import { useHeightVar } from '../hooks/useHeightVar';
 import { SourceBadge, DeadlineBadge, NewBadge } from '../components/Badges';
-import { ChevronLeft, ExternalIcon, FileIcon, ShareIcon } from '../components/Icons';
+import { ChevronDown, ChevronLeft, ExternalIcon, FileIcon, ShareIcon } from '../components/Icons';
 import { formatDate, formatDateWithWeekday, hostOf } from '../utils/format';
 import { sourceMeta } from '../utils/sourceMeta';
+import { deadlineStatus } from '../utils/deadline';
 
-const PREVIEW_FOLD = 260; // 모바일에서 이 글자 수보다 길면 접어 둔다
+const BODY_FOLD = 400; // 본문이 이 글자 수보다 길면 접어 두고 '본문 더보기'로 펼친다
 
 function useNotice(id) {
   const [state, setState] = useState({ status: 'loading', notice: null, error: null, code: 0 });
@@ -40,6 +42,25 @@ function useRelated(notice) {
   return items;
 }
 
+// 마감까지 7일 이하(오늘 포함)일 때만 보이는 마감 상자: "2026.12.28 (월) 17:00" + 오른쪽 D-day
+// 시각이 없는 표기는 서버가 23:59:59로 저장하므로(초 59) 날짜만 보여준다.
+function DeadlineBox({ deadline }) {
+  const st = deadlineStatus(deadline);
+  if (!st || (st.kind !== 'soon' && st.kind !== 'today')) return null;
+  const kst = new Date(new Date(deadline).getTime() + 9 * 60 * 60 * 1000);
+  const ymd = kst.toISOString().slice(0, 10);
+  const time = kst.getUTCSeconds() === 59 ? '' : ` ${kst.toISOString().slice(11, 16)}`;
+  return (
+    <div className="deadline-box">
+      <div>
+        <p className="deadline-label">마감</p>
+        <p className="deadline-value">{formatDateWithWeekday(ymd)}{time}</p>
+      </div>
+      <p className="deadline-dday">{st.kind === 'today' ? '오늘' : st.label}</p>
+    </div>
+  );
+}
+
 function Actions({ notice, className }) {
   return (
     <div className={className}>
@@ -66,6 +87,15 @@ export default function NoticeDetailPage() {
     }
   }, [authStatus, notice, id]);
   const [expanded, setExpanded] = useState(false);
+  const bodyRef = useRef(null);
+  const topbarRef = useRef(null);
+  useHeightVar(topbarRef, '--topbar-h');
+  const foldable = (notice?.body?.length ?? 0) > BODY_FOLD;
+  // 접을 때 본문 위쪽이 화면 밖이면 본문 시작으로 올려 준다(긴 본문 끝에서 접으면 위치를 잃지 않게)
+  const toggleBody = () => {
+    if (expanded && bodyRef.current && bodyRef.current.getBoundingClientRect().top < 0) bodyRef.current.scrollIntoView();
+    setExpanded(!expanded);
+  };
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -91,7 +121,7 @@ export default function NoticeDetailPage() {
 
   return (
     <main className="page detail">
-      <div className="detail-topbar">
+      <div className="detail-topbar" ref={topbarRef}>
         <button type="button" className="back-btn" onClick={goBack}>
           <ChevronLeft /> <span className="hide-mobile">목록으로</span>
           <span className="show-mobile detail-topbar-title">{label}</span>
@@ -139,52 +169,33 @@ export default function NoticeDetailPage() {
                 <DeadlineBadge deadline={notice.deadline} raw={notice.deadlineRaw} strong />
                 <NewBadge show={notice.isNew} />
               </div>
-              <h1 className="detail-title"><Highlight text={notice.title} /></h1>
+              {/* 키워드 강조는 목록에서만(상세 제목은 그대로) */}
+              <h1 className="detail-title">{notice.title}</h1>
               <dl className="meta">
-                <dt>게시판</dt>
-                <dd>{notice.sourceName}</dd>
                 {notice.category && (<><dt>분류</dt><dd>{notice.category}</dd></>)}
                 <dt>게시일</dt>
                 <dd>{formatDateWithWeekday(notice.date)}</dd>
                 {notice.views != null && (<><dt>조회수</dt><dd>{notice.views.toLocaleString()}</dd></>)}
-                <dt>출처</dt>
-                <dd>
-                  <a href={notice.url} target="_blank" rel="noopener noreferrer" className="link">{hostOf(notice.url)}</a>
-                </dd>
-                {notice.tags?.length > 0 && (
-                  <>
-                    <dt>태그</dt>
-                    <dd className="tag-list">{notice.tags.map((t) => <span key={t} className="tag">#{t}</span>)}</dd>
-                  </>
-                )}
               </dl>
-              {notice.deadlineRaw && (
-                <div className="deadline-box">
-                  <div>
-                    <p className="deadline-label">마감 표기</p>
-                    <p className="deadline-value">{notice.deadlineRaw}</p>
-                  </div>
-                  <p className="deadline-note">제목의 표기로 마감일을 계산했어요.<br />정확한 일정은 원문에서 확인하세요.</p>
-                </div>
-              )}
+              <DeadlineBox deadline={notice.deadline} />
               <Actions notice={notice} className="detail-actions hide-mobile" />
             </section>
 
-            <section className="card detail-body">
-              <h2>미리보기</h2>
-              {notice.excerpt ? (
-                <div className={`preview${!expanded && notice.excerpt.length > PREVIEW_FOLD ? ' is-folded' : ''}`}>
-                  <p>{notice.excerpt}</p>
+            <section className="card detail-body" ref={bodyRef}>
+              <h2>본문</h2>
+              {notice.body ? (
+                <div className={`preview${foldable && !expanded ? ' is-folded' : ''}`}>
+                  <p>{notice.body}</p>
                 </div>
               ) : (
-                <p className="preview-empty">텍스트 미리보기가 없는 공지예요. 이미지나 첨부파일로 된 공지일 수 있어요.</p>
+                <p className="preview-empty">본문 텍스트가 없는 공지예요. ‘원문 보기’에서 확인하세요.</p>
               )}
-              {!expanded && notice.excerpt?.length > PREVIEW_FOLD && (
-                <button type="button" className="btn btn-outline btn-block show-mobile" onClick={() => setExpanded(true)}>
-                  미리보기 더보기
+              {foldable && (
+                <button type="button" className={`btn btn-outline btn-block body-toggle${expanded ? ' is-open' : ''}`} onClick={toggleBody} aria-expanded={expanded}>
+                  {expanded ? '본문 접기' : '본문 더보기'} <ChevronDown width={18} height={18} />
                 </button>
               )}
-              <p className="body-note">게시판에서 가져온 앞부분 미리보기예요. 전체 내용, 표, 이미지는 ‘원문 보기’에서 확인하세요.</p>
+              <p className="body-note">게시판에서 가져온 본문이에요. 표나 이미지는 ‘원문 보기’에서 확인하세요.</p>
             </section>
           </div>
 

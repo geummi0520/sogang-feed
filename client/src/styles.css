@@ -56,13 +56,14 @@ mark { background: none; color: inherit; }
 .icon-btn { display: inline-flex; padding: 8px; border-radius: 10px; }
 
 /* layout */
-.app { min-height: 100vh; display: flex; flex-direction: column; }
+.app { min-height: 100vh; display: flex; flex-direction: column; padding-top: var(--header-real-h, var(--header-h)); }
 .page { width: 100%; max-width: 1440px; margin: 0 auto; padding: 40px 40px 56px; flex: 1; }
 .page.narrow { max-width: 640px; }
 .show-mobile { display: none !important; }
 
 /* header */
-.header { position: sticky; top: 0; z-index: 20; background: #fff; border-bottom: 1px solid var(--border); }
+/* sticky는 오버스크롤(고무줄 튕김) 때 페이지와 같이 밀리므로 fixed로 화면에 고정. 높이만큼 .app이 비워 둔다 */
+.header { position: fixed; top: 0; left: 0; right: 0; z-index: 20; background: #fff; border-bottom: 1px solid var(--border); }
 .header-inner { max-width: 1440px; margin: 0 auto; height: var(--header-h); padding: 0 40px; display: grid; grid-template-columns: 300px minmax(0, 1fr) auto; gap: 40px; align-items: center; }
 .logo { display: inline-flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
 .logo-mark { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 9px; background: var(--primary); }
@@ -181,13 +182,17 @@ mark { background: none; color: inherit; }
 .tag { font-size: 13px; padding: 2px 8px; border-radius: 6px; background: var(--surface-2); color: var(--text-2); }
 .deadline-box { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 18px 24px; border-radius: 14px; background: var(--primary-soft); border: 1px solid var(--primary-line); margin-bottom: 24px; }
 .deadline-label { font-size: 13px; font-weight: 800; color: var(--primary); margin-bottom: 2px; }
-.deadline-value { font-size: 22px; font-weight: 800; color: var(--primary); }
-.deadline-note { font-size: 12px; color: var(--muted); text-align: right; line-height: 1.5; }
+.deadline-value { font-size: 19px; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
+.deadline-dday { font-size: 30px; font-weight: 900; color: var(--primary); letter-spacing: -0.02em; white-space: nowrap; }
 .detail-actions { display: flex; justify-content: flex-end; gap: 10px; }
 .detail-body { padding: 32px 36px; }
 .detail-body h2 { font-size: 19px; font-weight: 800; margin-bottom: 16px; }
 .preview p { white-space: pre-line; font-size: 17px; line-height: 1.85; color: #2a2a2a; }
 .preview-empty { font-size: 15px; color: var(--muted); line-height: 1.7; }
+.preview.is-folded { max-height: 340px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 65%, transparent); mask-image: linear-gradient(#000 65%, transparent); }
+.body-toggle { margin-top: 16px; gap: 6px; }
+.body-toggle svg { transition: transform .15s ease; }
+.body-toggle.is-open svg { transform: rotate(180deg); }
 .body-note { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--border); font-size: 13px; color: var(--muted); line-height: 1.6; }
 .file-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; color: var(--text-2); }
 .file-row strong { display: block; font-size: 15px; color: var(--text); }
@@ -248,17 +253,18 @@ mark { background: none; color: inherit; }
 
   /* 상세: 전용 상단바 + 하단 고정 버튼 */
   .app-detail .header { display: none; }
-  .detail { padding-top: 0; }
-  .detail-topbar { position: sticky; top: 0; z-index: 20; background: #fff; margin: 0 -16px 16px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  .detail-topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 20; background: #fff; margin: 0; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  .detail { padding-top: calc(var(--topbar-h, 64px) + 16px); }
   .detail-topbar-title { font-size: 18px; font-weight: 800; margin-left: 6px; }
   .detail-main { padding: 24px 20px; }
   .detail-title { font-size: 24px; margin-bottom: 16px; }
   .meta { grid-template-columns: 76px minmax(0, 1fr); font-size: 15px; }
-  .deadline-box { flex-direction: column; align-items: flex-start; padding: 16px 20px; margin-bottom: 0; }
-  .deadline-note { text-align: left; }
+  .deadline-box { padding: 16px 20px; margin-bottom: 0; }
+  .deadline-value { font-size: 17px; }
+  .deadline-dday { font-size: 26px; }
   .detail-body { padding: 24px 20px; }
   .preview p { font-size: 16px; }
-  .preview.is-folded { max-height: 220px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); margin-bottom: 16px; }
+  .preview.is-folded { max-height: 260px; }
   .detail-actions-mobile { position: fixed; bottom: 0; left: 0; right: 0; z-index: 20; display: grid !important; grid-template-columns: 2fr 3fr; gap: 10px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--border); }
   .detail-actions-mobile .btn { height: 54px; }
   .app-detail .footer { padding-bottom: 110px; }
