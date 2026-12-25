@@ -40,7 +40,7 @@ export default function HomePage() {
   const list = useNoticeList(listParams, { enabled: authStatus !== 'loading' });
 
   // 추천: 항상 전체 게시판 기준(scope=all). 관심 키워드·구독이 바뀌면 다시 불러온다
-  const { notify } = useBookmarks();
+  const { notify, bookmarkVersion } = useBookmarks();
   // 리마인더(F-08): 홈에 들어올 때마다 새로 조회
   const reminders = useReminders({
     username: me?.username ?? null,
@@ -51,7 +51,7 @@ export default function HomePage() {
   const rec = useRecommend({
     scope: 'all',
     enabled: authStatus === 'user',
-    deps: [me?.username ?? '', me?.keywords ?? [], me?.subscriptions ?? []],
+    deps: [me?.username ?? '', me?.keywords ?? [], me?.subscriptions ?? [], bookmarkVersion],
   });
 
   function update(fn) {

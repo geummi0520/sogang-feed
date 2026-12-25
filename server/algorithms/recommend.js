@@ -12,7 +12,7 @@ const BODY_RELATED = 0.2;
 const RECENT_DAYS = 30;
 const LIMIT = 5;
 
-const lower = (s) => (s || '').toLowerCase();
+const lower = (s) => (s || '').normalize('NFC').toLowerCase();
 
 // 관련어 확장: 키워드가 F-13 태그 사전의 단어(또는 태그 이름)와 같으면, 같은 태그의 다른 단어를 관련어로 본다.
 // 예) '취업' → 채용·인턴·직무… / 사전에 없는 키워드는 관련어 없음
@@ -38,23 +38,25 @@ function keywordScore(notice, keywords) {
   const bodyRelated = [];
   let sum = 0;
   for (const k of keywords) {
-    if (title.includes(k)) {
-      titleHits.push(k);
+    const keyword = lower(k);
+    if (!keyword) continue;
+    if (title.includes(keyword)) {
+      titleHits.push(keyword);
       sum += TITLE_HIT;
       continue;
     }
-    const related = relatedWords(k);
+    const related = relatedWords(keyword);
     const inTitle = related.find((w) => title.includes(w));
     if (inTitle) {
-      titleRelated.push({ keyword: k, word: inTitle });
+      titleRelated.push({ keyword, word: inTitle });
       sum += TITLE_RELATED;
-    } else if (body.includes(k)) {
-      bodyHits.push(k);
+    } else if (body.includes(keyword)) {
+      bodyHits.push(keyword);
       sum += BODY_HIT;
     } else {
       const inBody = related.find((w) => body.includes(w));
       if (inBody) {
-        bodyRelated.push({ keyword: k, word: inBody });
+        bodyRelated.push({ keyword, word: inBody });
         sum += BODY_RELATED;
       }
     }

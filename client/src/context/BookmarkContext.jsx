@@ -12,6 +12,7 @@ const BookmarkContext = createContext(null);
 export function BookmarkProvider({ children }) {
   const { status, me, refresh } = useAuth();
   const [overrides, setOverrides] = useState(() => new Map());
+  const [bookmarkVersion, setBookmarkVersion] = useState(0);
   const [toast, setToast] = useState(null); // { type: 'login' | 'error', message }
   const pending = useRef(new Set());
 
@@ -49,6 +50,8 @@ export function BookmarkProvider({ children }) {
           dropReminder(id); // 북마크를 해제하면 리마인더에서도 빠진다
         }
         else await api.addBookmark(id);
+        // 서버 저장이 성공한 뒤에만 추천 결과를 다시 조회하도록 버전을 변경한다.
+        setBookmarkVersion((v) => v + 1);
       } catch (e) {
         setOne(id, current);
         if (e.status === 401) {
@@ -67,7 +70,10 @@ export function BookmarkProvider({ children }) {
   // 다른 화면에서도 같은 안내 토스트를 쓴다(예: 비로그인으로 내 피드 탭을 누를 때)
   const notify = useCallback((type, message) => setToast({ type, message }), []);
   const closeToast = useCallback(() => setToast(null), []);
-  const value = useMemo(() => ({ isBookmarked, toggle, toast, notify, closeToast }), [isBookmarked, toggle, toast, notify, closeToast]);
+  const value = useMemo(
+    () => ({ isBookmarked, toggle, bookmarkVersion, toast, notify, closeToast }),
+    [isBookmarked, toggle, bookmarkVersion, toast, notify, closeToast]
+  );
   return <BookmarkContext.Provider value={value}>{children}</BookmarkContext.Provider>;
 }
 

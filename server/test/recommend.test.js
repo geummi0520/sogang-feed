@@ -155,6 +155,12 @@ test('점수: 제목 직접 1, 제목 관련어 0.6, 본문 직접 0.4, 본문 �
   assert.strictEqual(keywordScore(n('인턴 장학생 모집'), ['취업', '장학']).score, 1);
 });
 
+test('keywordScore는 저장 경로를 거치지 않은 키워드도 대소문자·유니코드를 정규화', () => {
+  assert.strictEqual(keywordScore(n('GPU 계정 신청'), ['GPU']).score, 1);
+  assert.strictEqual(keywordScore(n('장학금 신청'), ['장학']).score, 1);
+  assert.strictEqual(keywordScore(n('장학금 신청'), ['  ']).score, 0);
+});
+
 test("추천 이유: \"'취업' 관련 키워드 '인턴' 포함\", 관련어만 일치해도 개인화 후보", () => {
   const r = recommend([{ ...n('[채용] 웹 개발 인턴 모집'), id: 'j1' }, { ...n('겨울 계절학기 안내'), id: 'j2' }], { keywords: ['취업'], now: NOW });
   assert.deepStrictEqual(r.map((x) => x.notice.id), ['j1']);
