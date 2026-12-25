@@ -27,13 +27,8 @@
 - **client**: React, Vite, React Router, CSS
 - 배포 시 Express가 React 빌드 파일과 `/api`를 같은 출처로 제공합니다.
 
-## 공지 수집 방식: 로컬 수집
-
-**수집은 배포 서버가 아니라 노트북에서 `npm run crawl`로 합니다.**
-
-- **이유**: 학교 사이트가 해외 IP 접속을 차단합니다. 배포 서버(Render)는 해외에 있어서, 정기 수집을 돌렸을 때 대표 홈페이지(www.sogang.ac.kr) 게시판 수집이 실패했습니다. 국내 네트워크의 노트북에서는 모든 게시판이 정상 수집됩니다.
+## 공지 수집
 - **구조**: 노트북에서 수집한 결과를 MongoDB Atlas에 저장하고, 배포 서버는 같은 DB를 읽어 화면에 보여 줍니다.
-- **배포 서버 설정**: 정기 수집(`CRAWL_CRON`)은 코드 기본값이 꺼져 있고, Render 환경변수에도 넣지 않습니다.
 - **수집 상태 표시**: 마지막 정상 수집 시각을 기준으로 보여 줍니다. 최근 시도가 실패해도 이전 데이터가 있으면 "지연"으로 표시하고 그 데이터를 계속 제공합니다.
 
 수집 규칙은 다음과 같습니다.
@@ -80,8 +75,7 @@ npm --prefix server run seed:demo -- --password=<8자 이상 비밀번호> [--us
 
 - Build Command: `npm run build` (server·client 설치, client 빌드)
 - Start Command: `npm start`
-- 환경변수: `MONGODB_URI`, `SESSION_SECRET`만 설정합니다. 수집 관련 변수(`CRAWL_CRON` 등)는 넣지 않습니다.
-- 무료 인스턴스가 잠들지 않도록 cron-job.org에서 `/api/health`를 10분마다 호출합니다.
+- 환경변수: `MONGODB_URI`, `SESSION_SECRET`만 설정합니다.
 
 ## 폴더 구조
 
@@ -94,7 +88,3 @@ server/
   scripts/         crawl.js(npm run crawl), seedDemo.js(npm run seed:demo), retag.js(npm run retag: 저장된 제목으로 태그·마감 재계산), refetchBodies.js(npm run refetch-bodies: 잘린 본문 다시 받기)
   test/            node --test 단위 테스트
 ```
-
-## AI 사용 구분
-
-교수님 요구에 따라 AI(Claude Code)가 한 부분과 직접 한 부분을 구분해 `docs/ai-log.md`에 날짜·파일별로 기록했습니다.
