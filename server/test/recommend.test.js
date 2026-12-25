@@ -1,7 +1,7 @@
 // F-10 추천 점수: 입력을 바꾸면 결과(순위·이유·점수)가 달라지는지 확인 (DB 없이 실행)
 const test = require('node:test');
 const assert = require('node:assert');
-const { recommend, scoreNotice, keywordScore, recencyScore } = require('../algorithms/recommend');
+const { recommend, scoreNotice, keywordScore, recencyScore, jaccard, bookmarkScore } = require('../algorithms/recommend');
 
 const NOW = new Date('2026-12-25T03:00:00Z');
 const daysAgo = (d) => new Date(NOW.getTime() - d * 86400000);
@@ -65,7 +65,7 @@ test('구독(C)을 바꾸면 같은 키워드 점수끼리 순위가 바뀐다',
   assert.strictEqual(r[0].breakdown.subscription, 1);
 });
 
-test('북마크한 공지 제외, 내용 신호 없는 후보 제외, 키워드 없으면 개인화 결과 없음, 최대 5개', () => {
+test('북마크한 공지 제외, 내용 신호 없는 후보 제외, 키워드·북마크 태그 없으면 개인화 결과 없음, 최대 5개', () => {
   assert.deepStrictEqual(ids(recommend(NOTICES, { keywords: ['장학'], bookmarkedIds: new Set(['a1']), now: NOW })), ['a3']);
   assert.deepStrictEqual(recommend(NOTICES, { keywords: ['없는단어'], now: NOW }), []);
   assert.deepStrictEqual(recommend(NOTICES, { keywords: [], subscriptions: ['scholarship'], now: NOW }), []);
@@ -80,4 +80,53 @@ test('점수가 같으면 게시일↓, 같은 날이면 ID↓', () => {
     { id: 'd2', title: '장학', body: '', date: daysAgo(1), source: 'x' },
   ];
   assert.deepStrictEqual(ids(recommend(same, { keywords: ['장학'], now: NOW })), ['d3', 'd2', 'd1']);
+});
+
+// ---- B: 북마크 태그 Jaccard 유사도 ----
+const TAGGED = [
+  { id: 't1', title: '채용설명회 안내', body: '', tags: ['취업', '행사'], date: daysAgo(2), source: 'computing-career' },
+  { id: 't2', title: '교내 장학생 선발', body: '', tags: ['장학'], date: daysAgo(2), source: 'scholarship' },
+  { id: 't3', title: '신입사원 채용', body: '', tags: ['취업'], date: daysAgo(2), source: 'event' },
+  { id: 't4', title: 'GPU 계정 신청', body: '', tags: [], date: daysAgo(0), source: 'computing-career' },
+];
+
+test('Jaccard: |A∩B|/|A∪B|, 교집합이 없으면 0, 여러 북마크 중 최댓값', () => {
+  assert.strictEqual(jaccard(['취업', '행사'], ['취업']), 0.5);
+  assert.strictEqual(jaccard(['취업'], ['취업']), 1);
+  assert.strictEqual(jaccard(['장학'], ['취업']), 0);
+  assert.strictEqual(jaccard([], ['취업']), 0);
+  assert.deepStrictEqual(bookmarkScore(['취업', '행사'], [['장학'], ['취업'], ['취업', '행사', '학사']]), { score: 2 / 3, shared: ['취업', '행사'] });
+});
+
+test('북마크를 바꾸면(키워드 없이도) 추천 순위와 이유가 바뀐다', () => {
+  const job = recommend(TAGGED, { bookmarkTagSets: [['취업']], now: NOW });
+  const scholar = recommend(TAGGED, { bookmarkTagSets: [['장학']], now: NOW });
+  assert.deepStrictEqual(ids(job), ['t3', 't1']); // 1.0 > 0.5, 태그 없는 t4·장학 t2는 제외
+  assert.deepStrictEqual(job[0].reasons, ["북마크와 '취업' 태그 일치"]);
+  assert.deepStrictEqual(ids(scholar), ['t2']);
+  assert.strictEqual(job[1].breakdown.bookmark, 0.5);
+});
+
+test('같은 게시판이라는 이유만으로는 B 점수가 없다(태그만 비교)', () => {
+  // t4는 북마크와 같은 게시판(computing-career)이지만 태그가 없어 B=0 → 후보에서 제외
+  const r = recommend(TAGGED, { bookmarkTagSets: [['취업', '행사']], now: NOW });
+  assert.ok(!ids(r).includes('t4'));
+  assert.strictEqual(scoreNotice(TAGGED[3], { bookmarkTagSets: [['취업']], now: NOW }).breakdown.bookmark, 0);
+});
+
+test('비교할 북마크 태그가 없으면 B를 빼고 정규화, 있으면 0.6K+0.2B+0.15R+0.05C 전체로', () => {
+  const n = TAGGED[0];
+  const R = recencyScore(n.date, NOW);
+  const noB = scoreNotice(n, { keywords: ['채용'], bookmarkTagSets: [[]], now: NOW }); // 태그가 빈 북마크만 있음
+  assert.strictEqual(noB.breakdown.bookmark, null);
+  assert.ok(Math.abs(noB.score - (0.6 + 0.15 * R) / 0.8) < 1e-9);
+  const all = scoreNotice(n, { keywords: ['채용'], bookmarkTagSets: [['취업']], subscriptions: ['computing-career'], now: NOW });
+  assert.ok(Math.abs(all.score - (0.6 * 1 + 0.2 * 0.5 + 0.15 * R + 0.05 * 1)) < 1e-9);
+  assert.deepStrictEqual(all.reasons, ["제목에 관심 키워드 '채용' 포함", "북마크와 '취업' 태그 일치", '구독 중인 게시판의 공지']);
+});
+
+test('키워드와 북마크 신호가 함께 있으면 둘 다 반영된다', () => {
+  // 키워드 '장학'만이면 t2만, 북마크 '취업'을 더하면 t3·t1도 후보가 되고 t2가 여전히 1위(K=1)
+  const r = recommend(TAGGED, { keywords: ['장학'], bookmarkTagSets: [['취업']], now: NOW });
+  assert.deepStrictEqual(ids(r), ['t2', 't3', 't1']);
 });

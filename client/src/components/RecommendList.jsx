@@ -11,8 +11,8 @@ const SCOPES = [
 // 대체 목록(최근 공지)일 때의 안내. 개인화 추천이라고 표시하지 않는다(spec F-10).
 function FallbackNote({ reason }) {
   if (reason === 'no-match')
-    return <p className="rec-note">관심 키워드와 맞는 최근 30일 공지가 없어서 <b>최근 공지</b>를 보여 드려요. <Link to="/me">키워드 바꾸기</Link></p>;
-  return <p className="rec-note">관심 키워드를 등록하면 맞춤 추천을 받을 수 있어요. 지금은 <b>최근 공지</b>를 보여 드려요. <Link to="/me">키워드 등록하기</Link></p>;
+    return <p className="rec-note">관심 키워드·북마크와 맞는 최근 30일 공지가 없어서 <b>최근 공지</b>를 보여 드려요. <Link to="/me">키워드 바꾸기</Link></p>;
+  return <p className="rec-note">관심 키워드를 등록하거나 공지를 북마크하면 맞춤 추천을 받을 수 있어요. 지금은 <b>최근 공지</b>를 보여 드려요. <Link to="/me">키워드 등록하기</Link></p>;
 }
 
 // 홈 '추천' 탭(F-10): 맞춤 추천 최대 5개(추천 이유 표시) 또는 최근 공지
@@ -55,7 +55,7 @@ export default function RecommendList({ ref, rec, scope, onScope, tabs }) {
           </div>
         ) : (
           <>
-            {personalized ? <p className="rec-note">관심 키워드·구독 게시판과 최근 30일 공지를 비교해 골랐어요.</p> : <FallbackNote reason={data.fallbackReason} />}
+            {personalized ? <p className="rec-note">관심 키워드·북마크한 공지의 태그·구독 게시판을 최근 30일 공지와 비교해 골랐어요.</p> : <FallbackNote reason={data.fallbackReason} />}
             {data.items.length === 0 ? (
               <p className="rec-loading">최근 30일 공지가 없어요.</p>
             ) : (

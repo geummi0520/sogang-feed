@@ -1,5 +1,5 @@
 // GET /api/recommend?scope=all|subscribed  (F-10)
-// 로그인 + 관심 키워드가 있으면 개인화 추천(최대 5개), 아니면 "최근 공지"로 대체(개인화라고 표시하지 않음).
+// 로그인 + 내용 신호(관심 키워드 또는 태그가 있는 북마크)가 있으면 개인화 추천(최대 5개), 아니면 "최근 공지"로 대체(개인화라고 표시하지 않음).
 const User = require('../models/User');
 const Notice = require('../models/Notice');
 const { HttpError } = require('../utils/httpError');
@@ -35,12 +35,17 @@ async function getRecommend(req, res) {
 
   const bookmarked = new Set((user?.bookmarks ?? []).map((b) => String(b.noticeId)));
   const keywords = user?.keywords ?? [];
+  // B: 북마크한 공지들의 태그(30일보다 오래된 북마크도 비교 대상). 태그가 빈 북마크는 비교할 수 없어 뺀다.
+  const bookmarkTagSets = bookmarked.size
+    ? (await Notice.find({ _id: { $in: [...bookmarked] } }, { tags: 1 }).lean()).map((d) => d.tags || []).filter((t) => t.length)
+    : [];
+  const hasSignal = keywords.length > 0 || bookmarkTagSets.length > 0;
   const toItem = (doc) => toListItem(doc, { sourceNames: sources.names, now, bookmarkedIds: user ? bookmarked : null });
 
-  // 개인화: 키워드(내용 신호)가 있을 때만
-  if (user && keywords.length) {
-    const candidates = docs.map((d) => ({ id: String(d._id), title: d.title, body: d.searchableText ?? d.excerpt, date: d.date, source: d.source, doc: d }));
-    const top = recommend(candidates, { keywords, subscriptions, bookmarkedIds: bookmarked, now });
+  // 개인화: 내용 신호가 있을 때만
+  if (user && hasSignal) {
+    const candidates = docs.map((d) => ({ id: String(d._id), title: d.title, body: d.searchableText ?? d.excerpt, tags: d.tags || [], date: d.date, source: d.source, doc: d }));
+    const top = recommend(candidates, { keywords, bookmarkTagSets, subscriptions, bookmarkedIds: bookmarked, now });
     if (top.length) {
       return res.json({
         ...base,
@@ -59,8 +64,8 @@ async function getRecommend(req, res) {
   res.json({
     ...base,
     mode: 'recent',
-    // 왜 대체 목록인지: 구독 없음(scope=subscribed) / 신호 없음(로그인 안 함·키워드 없음) / 키워드와 일치하는 공지 없음
-    fallbackReason: base.subscriptionsEmpty ? 'no-subscriptions' : user && keywords.length ? 'no-match' : 'no-signal',
+    // 왜 대체 목록인지: 구독 없음(scope=subscribed) / 신호 없음(로그인 안 함·키워드·북마크 태그 없음) / 신호와 맞는 공지 없음
+    fallbackReason: base.subscriptionsEmpty ? 'no-subscriptions' : user && hasSignal ? 'no-match' : 'no-signal',
     items: pool.slice(0, LIMIT).map((d) => ({ ...toItem(d), noticeId: String(d._id), score: null, reasons: [], breakdown: null })),
   });
 }

@@ -33,7 +33,7 @@ export function RecommendSlot({ loggedIn, rec, onMore }) {
     <section className="card side-card">
       <div className="card-head">
         <h2>{loggedIn && data && !personalized ? '최근 공지' : '추천 공지'}</h2>
-        <span className="card-meta">{personalized ? '관심 키워드·구독 기반' : ''}</span>
+        <span className="card-meta">{personalized ? '키워드·북마크·구독 기반' : ''}</span>
       </div>
       {!loggedIn ? (
         <p className="side-empty">로그인하고 관심 키워드를 등록하면 맞춤 공지를 추천해 드려요.</p>
@@ -41,7 +41,7 @@ export function RecommendSlot({ loggedIn, rec, onMore }) {
         <p className="side-empty">{rec?.status === 'error' ? '추천을 불러오지 못했어요.' : '불러오는 중…'}</p>
       ) : (
         <>
-          {!personalized && <p className="side-empty side-note">관심 키워드를 등록하거나 바꾸면 맞춤 추천으로 바뀌어요.</p>}
+          {!personalized && <p className="side-empty side-note">관심 키워드를 등록하거나 공지를 북마크하면 맞춤 추천으로 바뀌어요.</p>}
           <ul className="side-rec">
             {data.items.slice(0, 3).map((n) => (
               <li key={n.id}>
