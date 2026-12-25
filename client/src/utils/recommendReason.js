@@ -1,5 +1,6 @@
 // 추천 이유(F-10): API의 reasons 중 가장 중요한 1개만 짧게 보여준다(reasons·breakdown 응답은 그대로).
-// 우선순위: 제목 키워드 > 제목 관련어 > 북마크 태그 > 본문 키워드 > 본문 관련어 > 구독
+// 서버가 reasons를 중요한 순서로 정렬해 보낸다:
+// 제목 키워드 > 제목 강한 관련어 > 북마크 태그 > 본문 키워드 > 제목 약한 관련어 > 본문 관련어 > 구독
 const RULES = [
   [/^제목에 관심 키워드 (.+) 포함$/, (m) => `${m[1]} 키워드와 일치`],
   [/^('[^']+' 관련 키워드 '[^']+' 포함)$/, (m) => m[1]],
@@ -9,9 +10,10 @@ const RULES = [
   [/^구독 중인 게시판의 공지$/, () => '구독한 게시판의 새 글'],
 ];
 
+// 서버 순서대로 보고, 아는 형식의 첫 이유를 짧게 바꾼다
 export function topReason(reasons) {
-  for (const [re, fmt] of RULES) {
-    for (const r of reasons || []) {
+  for (const r of reasons || []) {
+    for (const [re, fmt] of RULES) {
       const m = r.match(re);
       if (m) return fmt(m);
     }
