@@ -129,3 +129,22 @@ test('추천 컨트롤러: 비로그인 subscribed 요청은 401', async () => {
     (error) => error.status === 401
   );
 });
+
+test('추천 컨트롤러: 마감 지난 공지는 개인화·대체 목록 모두에서 제외', async () => {
+  const past = new Date(Date.now() - 60 * 60 * 1000);
+  const future = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+  const closed = { ...notice('closed', 'scholarship', '장학금 신청 안내'), deadline: past };
+  const open = { ...notice('open', 'scholarship', '장학생 모집', 2), deadline: future };
+  const plain = notice('plain', 'event', '행사 안내', 3);
+
+  const res1 = response();
+  await handler({ user: { subscriptions: [], keywords: ['장학'], bookmarks: [] }, candidateDocs: [closed, open, plain] })(
+    { query: { scope: 'all' }, session: { userId: 'u1' } }, res1);
+  assert.equal(res1.body.mode, 'personalized');
+  assert.deepEqual(res1.body.items.map((item) => item.noticeId), ['open']);
+
+  const res2 = response();
+  await handler({ candidateDocs: [closed, open, plain] })({ query: { scope: 'all' }, session: {} }, res2);
+  assert.equal(res2.body.mode, 'recent');
+  assert.deepEqual(res2.body.items.map((item) => item.noticeId), ['open', 'plain']);
+});

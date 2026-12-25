@@ -14,9 +14,10 @@
 | 게시판 구독 (F-04) | 구독한 게시판만 모은 "내 피드" |
 | 공지 상세 (F-06) | 미리보기, 출처, 날짜, 원문 링크 |
 | 북마크 (F-07) | 저장·해제, 마이페이지 목록, 열람 기록 |
-| 북마크 리마인더 (F-08) | 72시간 넘게 다시 열지 않은 북마크를 홈 맨 위에 최대 3개 표시, "확인했어요"로 숨김 |
+| 북마크 리마인더 (F-08) | 마감 7일 이내(24시간 미확인) 북마크를 먼저, 그다음 72시간 넘게 다시 열지 않은 북마크를 홈 맨 위에 최대 3개 표시, "확인했어요"로 숨김 |
+| 마감 배지 (F-08) | 제목의 마감 표기에서 마감일을 계산해 "1/15 마감"·"D-3"·"오늘 마감"·"마감됨" 표시 |
 | 관심 키워드 (F-09) | 최대 10개, 공지 제목에서 강조 |
-| 맞춤 추천 (F-10) | 키워드·북마크 태그·최신성·구독 점수로 최대 5개 추천, 추천 이유 표시 |
+| 맞춤 추천 (F-10) | 키워드·북마크 태그·최신성·구독 점수로 최대 5개 추천(마감 지난 공지 제외), 추천 이유 표시 |
 | 수집 상태 (F-11) | 게시판별 마지막 정상 수집 시각과 상태(정상·지연·수집 전) |
 | 규칙 기반 태그 (F-13) | 제목에 키워드 사전을 적용해 학사·장학·취업 등 태그 부여 |
 
@@ -90,7 +91,7 @@ server/
   routes/ controllers/ models/ middleware/ services/ utils/
   algorithms/      tagger.js(태그 규칙), recommend.js(추천 점수), reminder.js(리마인더 판단)
   crawler/         adapters/(게시판별 파서), normalize.js, scheduler.js
-  scripts/         crawl.js(npm run crawl), seedDemo.js(npm run seed:demo)
+  scripts/         crawl.js(npm run crawl), seedDemo.js(npm run seed:demo), retag.js(npm run retag: 저장된 제목으로 태그·마감 재계산)
   test/            node --test 단위 테스트
 ```
 

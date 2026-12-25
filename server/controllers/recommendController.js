@@ -6,7 +6,7 @@ const { HttpError } = require('../utils/httpError');
 const { DAY_MS } = require('../utils/time');
 const { loadSources } = require('../services/sourceCatalog');
 const { toListItem } = require('../services/noticeQuery');
-const { RECENT_DAYS, LIMIT, recommend } = require('../algorithms/recommend');
+const { RECENT_DAYS, LIMIT, recommend, isClosed } = require('../algorithms/recommend');
 
 const MAX_CANDIDATES = 3000; // 30일치 공지(현재 수백 건)를 넉넉히 덮는 안전 상한
 
@@ -28,7 +28,7 @@ function createRecommendHandler({ UserModel = User, NoticeModel = Notice, loadSo
     const base = { scope, ...(scope === 'subscribed' && { subscriptionsEmpty: subscriptions.length === 0 }) };
     const docs = await NoticeModel.find(
       { source: { $in: allowed }, date: { $gte: new Date(now.getTime() - RECENT_DAYS * DAY_MS) } },
-      { source: 1, title: 1, date: 1, url: 1, deadlineRaw: 1, tags: 1, searchableText: 1, excerpt: 1 }
+      { source: 1, title: 1, date: 1, url: 1, deadlineRaw: 1, deadline: 1, tags: 1, searchableText: 1, excerpt: 1 }
     )
       .sort({ date: -1, _id: -1 })
       .limit(MAX_CANDIDATES)
@@ -45,7 +45,7 @@ function createRecommendHandler({ UserModel = User, NoticeModel = Notice, loadSo
 
     // 개인화: 내용 신호가 있을 때만
     if (user && hasSignal) {
-      const candidates = docs.map((d) => ({ id: String(d._id), title: d.title, body: d.searchableText ?? d.excerpt, tags: d.tags || [], date: d.date, source: d.source, doc: d }));
+      const candidates = docs.map((d) => ({ id: String(d._id), title: d.title, body: d.searchableText ?? d.excerpt, tags: d.tags || [], date: d.date, deadline: d.deadline ?? null, source: d.source, doc: d }));
       const top = recommend(candidates, { keywords, bookmarkTagSets, subscriptions, bookmarkedIds: bookmarked, now });
       if (top.length) {
         return res.json({
@@ -56,8 +56,8 @@ function createRecommendHandler({ UserModel = User, NoticeModel = Notice, loadSo
       }
     }
 
-    // 대체: 최근 공지(북마크 제외). 로그인 사용자는 구독 게시판 공지를 앞에.
-    const pool = docs.filter((d) => !bookmarked.has(String(d._id)));
+    // 대체: 최근 공지(북마크·마감 지난 공지 제외). 로그인 사용자는 구독 게시판 공지를 앞에.
+    const pool = docs.filter((d) => !bookmarked.has(String(d._id)) && !isClosed(d, now));
     if (user) {
       const subs = new Set(subscriptions);
       pool.sort((a, b) => Number(subs.has(b.source)) - Number(subs.has(a.source))); // 안정 정렬 → 같은 그룹 안은 최신순 유지

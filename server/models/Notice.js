@@ -14,6 +14,7 @@ const noticeSchema = new mongoose.Schema(
     tags: { type: [String], default: [] },
     views: { type: Number, default: null },
     deadlineRaw: { type: String, default: null },
+    deadline: { type: Date, default: null }, // deadlineRaw에서 계산한 마감 시각(spec F-08)
     crawledAt: { type: Date, required: true },
   },
   { versionKey: false }

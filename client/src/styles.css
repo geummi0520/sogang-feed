@@ -122,6 +122,7 @@ mark { background: none; color: inherit; }
 .badge { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 9px; border-radius: 7px; font-size: 13px; font-weight: 700; background: var(--tone-bg); color: var(--tone-fg); white-space: nowrap; }
 .badge-deadline { background: var(--primary-soft); color: var(--primary); }
 .badge-deadline.is-strong { background: var(--primary); color: #fff; }
+.badge-deadline.is-muted { background: #f1f0ed; color: var(--muted); }
 .badge-new { font-size: 12px; font-weight: 800; color: var(--primary); letter-spacing: .02em; }
 .notice-title { font-size: 18px; font-weight: 700; line-height: 1.45; letter-spacing: -0.01em; }
 .notice-date { display: block; margin-top: 8px; font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -530,6 +531,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
   .reminders-m-meta { display: flex; flex-wrap: wrap; align-items: center; font-size: 13px; color: var(--muted); }
   .reminders-m-meta > * + *::before { content: '·'; margin: 0 5px; color: var(--muted); font-weight: 400; }
   .reminders-m-meta b { font-weight: 700; color: var(--primary); }
+  .reminders-m-deadline.is-urgent { font-weight: 700; color: var(--primary); }
   .reminders-m-title { font-size: 16px; font-weight: 700; line-height: 1.45; letter-spacing: -0.01em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .reminders-m-ok { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; background: #fff; border: 1px solid var(--primary-line); color: var(--primary); transition: background-color .18s ease; }
   .reminders-m-ok:hover { background: var(--primary-soft); }

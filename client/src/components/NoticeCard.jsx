@@ -11,7 +11,7 @@ export default function NoticeCard({ notice, query, appended, extra }) {
       <Link to={`/notices/${notice.id}`} className="notice-link">
         <div className="badge-row">
           <SourceBadge source={notice.source} name={notice.sourceName} />
-          <DeadlineBadge raw={notice.deadlineRaw} />
+          <DeadlineBadge deadline={notice.deadline} raw={notice.deadlineRaw} />
           <NewBadge show={notice.isNew} />
         </div>
         <h3 className="notice-title">

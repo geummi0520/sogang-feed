@@ -7,7 +7,7 @@ const { PAGE_SIZE, parseListQuery, buildFilter, toListItem } = require('../servi
 const { bookmarkedIds } = require('../services/bookmarkState');
 const { parseNoticeId } = require('../utils/objectId');
 
-const LIST_FIELDS = { source: 1, title: 1, date: 1, url: 1, deadlineRaw: 1, tags: 1 };
+const LIST_FIELDS = { source: 1, title: 1, date: 1, url: 1, deadlineRaw: 1, deadline: 1, tags: 1 };
 
 // GET /api/notices?feed=all&q=&sources=a,b&period=7d|30d|all&page=1
 async function listNotices(req, res) {

@@ -136,7 +136,7 @@ export default function NoticeDetailPage() {
             <section className="card detail-main">
               <div className="badge-row">
                 <SourceBadge source={notice.source} name={notice.sourceName} />
-                <DeadlineBadge raw={notice.deadlineRaw} strong />
+                <DeadlineBadge deadline={notice.deadline} raw={notice.deadlineRaw} strong />
                 <NewBadge show={notice.isNew} />
               </div>
               <h1 className="detail-title"><Highlight text={notice.title} /></h1>
@@ -164,7 +164,7 @@ export default function NoticeDetailPage() {
                     <p className="deadline-label">마감 표기</p>
                     <p className="deadline-value">{notice.deadlineRaw}</p>
                   </div>
-                  <p className="deadline-note">제목에 적힌 표기를 그대로 보여줘요.<br />정확한 일정은 원문에서 확인하세요.</p>
+                  <p className="deadline-note">제목의 표기로 마감일을 계산했어요.<br />정확한 일정은 원문에서 확인하세요.</p>
                 </div>
               )}
               <Actions notice={notice} className="detail-actions hide-mobile" />
@@ -216,7 +216,7 @@ export default function NoticeDetailPage() {
                       <Link to={`/notices/${n.id}`}>
                         <div className="badge-row">
                           <SourceBadge source={n.source} name={n.sourceName} />
-                          <DeadlineBadge raw={n.deadlineRaw} />
+                          <DeadlineBadge deadline={n.deadline} raw={n.deadlineRaw} />
                         </div>
                         <p className="related-title"><Highlight text={n.title} /></p>
                         <time className="notice-date">{formatDate(n.date)}</time>
