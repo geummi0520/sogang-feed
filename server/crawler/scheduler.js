@@ -63,6 +63,9 @@ function startScheduler({ cronExpr, onStart, pages, intervalHours = 3 }) {
       setInterval(() => catchUp(intervalMs, pages), CHECK_EVERY_MS);
       console.log(`[scheduler] 정기 수집 켜짐: "${cronExpr}" (Asia/Seoul) + ${intervalHours}시간 넘게 밀리면 따라잡기(10분마다 확인)`);
     }
+  } else {
+    // 기본값: 꺼짐. 학교 사이트가 해외 IP를 막아 배포 서버(Render)에서는 수집하지 않고, 노트북에서 npm run crawl로 수집한다.
+    console.log('[scheduler] 정기 수집 꺼짐(CRAWL_CRON 없음) — 수집은 로컬에서 npm run crawl');
   }
   if (onStart) crawlOnce('start', pages);
 }

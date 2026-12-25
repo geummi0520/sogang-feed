@@ -69,7 +69,9 @@ test('F-11 공개 상태: never / ok / delayed / error, 내부 정보 미노출'
   assert.strictEqual(publicStatus({ lastSuccessAt: null }, now), 'never');
   assert.strictEqual(publicStatus({ lastSuccessAt: new Date('2026-12-24T09:00:00Z'), lastStatus: 'ok' }, now), 'ok');
   assert.strictEqual(publicStatus({ lastSuccessAt: new Date('2026-12-23T09:00:00Z'), lastStatus: 'ok' }, now), 'delayed');
-  assert.strictEqual(publicStatus({ lastSuccessAt: new Date('2026-12-24T09:00:00Z'), lastStatus: 'error' }, now), 'error');
+  // 최근 시도가 실패해도 이전 정상 데이터가 있으면 '실패'가 아니라 '지연'
+  assert.strictEqual(publicStatus({ lastSuccessAt: new Date('2026-12-24T09:00:00Z'), lastStatus: 'error' }, now), 'delayed');
+  assert.strictEqual(publicStatus({ lastSuccessAt: null, lastStatus: 'error' }, now), 'never');
   const pub = toPublicSource({ _id: 'a', name: 'A', config: { x: 1 }, lastError: 'secret', lastSuccessAt: null }, now);
   assert.ok(!('config' in pub) && !('lastError' in pub));
 });
