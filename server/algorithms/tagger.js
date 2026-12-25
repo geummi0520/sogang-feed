@@ -25,7 +25,7 @@ const TAG_RULES = {
 };
 
 function makeTags(text) {
-  const t = (text || '').toLowerCase();
+  const t = (text || '').normalize('NFC').toLowerCase();
   return Object.entries(TAG_RULES)
     .filter(([, words]) => words.some((w) => t.includes(w.toLowerCase())))
     .map(([tag]) => tag);

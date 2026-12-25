@@ -12,7 +12,7 @@ const BODY_RELATED = 0.2;
 const RECENT_DAYS = 30;
 const LIMIT = 5;
 
-const lower = (s) => (s || '').normalize('NFC').toLowerCase();
+const lower = (s) => (s || '').normalize('NFC').trim().toLowerCase();
 
 // 관련어 확장: 키워드가 F-13 태그 사전의 단어(또는 태그 이름)와 같으면, 같은 태그의 다른 단어를 관련어로 본다.
 // 예) '취업' → 채용·인턴·직무… / 사전에 없는 키워드는 관련어 없음

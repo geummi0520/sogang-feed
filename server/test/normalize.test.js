@@ -29,6 +29,7 @@ test('행사 날짜·끝 없는 기간은 마감으로 보지 않음', () => {
 test('태그: 제목 키워드 사전, 여러 개 가능, 없으면 빈 배열', () => {
   assert.deepStrictEqual(makeTags('[홍보] 무신사 MUSINSA ROOKIE 2기 서강대학교 채용설명회'), ['취업', '행사']);
   assert.deepStrictEqual(makeTags('[신규모집] 2026-2학기 차세대반도체연계전공 및 ELITE 장학생 모집 안내'), ['학사', '장학']);
+  assert.deepStrictEqual(makeTags('장학금 신청 안내'), ['장학']);
   assert.deepStrictEqual(makeTags('AI 신약 설계 공모전(CUBE 2027)'), ['대외활동']);
   assert.deepStrictEqual(makeTags('[수강료 0원] 청년 AI Academy 교육생 모집'), ['취업']);
   assert.deepStrictEqual(makeTags('2026년도 겨울학기 GPU 클러스터 계정 신청 안내'), []);

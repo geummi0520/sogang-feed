@@ -158,6 +158,7 @@ test('점수: 제목 직접 1, 제목 관련어 0.6, 본문 직접 0.4, 본문 �
 test('keywordScore는 저장 경로를 거치지 않은 키워드도 대소문자·유니코드를 정규화', () => {
   assert.strictEqual(keywordScore(n('GPU 계정 신청'), ['GPU']).score, 1);
   assert.strictEqual(keywordScore(n('장학금 신청'), ['장학']).score, 1);
+  assert.strictEqual(keywordScore(n('장학금 신청'), ['  장학  ']).score, 1);
   assert.strictEqual(keywordScore(n('장학금 신청'), ['  ']).score, 0);
 });
 
