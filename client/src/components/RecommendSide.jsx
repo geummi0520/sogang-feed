@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
-import { SourceBadge } from './Badges';
+import { SourceBadge, DeadlineBadge } from './Badges';
 import { CloseIcon } from './Icons';
 import { topReason } from '../utils/recommendReason';
 
@@ -89,7 +89,7 @@ export default function RecommendSide({ me, rec, variant = 'side' }) {
           {data.items.map((n) => (
             <li key={n.id}>
               <Link to={`/notices/${n.id}`}>
-                <span className="badge-row"><SourceBadge source={n.source} name={n.sourceName} /></span>
+                <span className="badge-row"><SourceBadge source={n.source} name={n.sourceName} /><DeadlineBadge deadline={n.deadline} raw={n.deadlineRaw} /></span>
                 <span className="side-rec-title">{n.title}</span>
                 <span className="side-rec-reason">{topReason(n.reasons)}</span>
               </Link>

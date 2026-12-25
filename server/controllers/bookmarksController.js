@@ -8,7 +8,7 @@ const { loadSources } = require('../services/sourceCatalog');
 const { toListItem, PAGE_SIZE } = require('../services/noticeQuery');
 
 const MAX_BOOKMARKS = 300;
-const LIST_FIELDS = { source: 1, title: 1, date: 1, url: 1, deadlineRaw: 1, tags: 1 };
+const LIST_FIELDS = { source: 1, title: 1, date: 1, url: 1, deadlineRaw: 1, deadline: 1, tags: 1 };
 
 // POST /api/me/bookmarks/:noticeId — 이미 있으면 그대로(200), 새로 저장하면 201
 async function addBookmark(req, res) {

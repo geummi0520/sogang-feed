@@ -5,14 +5,18 @@ const EXCERPT_MAX = 500;
 const SEARCHABLE_MAX = 3000;
 const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 
-// 제목 속 마감 표기 원문(spec F-08 마감 표기 처리). 날짜로 변환하지 않는다.
+// 제목 속 마감 표기 원문(spec F-08 마감 표기 처리)
 // 예: "~12/28(월)", "~12.22", "~12/18(금) 18:00", "~26.12.27", 기간이면 시작일까지 "12/7~12/20",
-//     물결 없이 "마감"을 붙인 "1/15 마감"(대표 홈페이지 장학공지에 많음).
+//     물결 없이 "마감"을 붙인 "1/15 마감"(대표 홈페이지 장학공지에 많음),
+//     한글 표기 "4월 1일~4월 14일", "~27년 1월 3일".
 // "12/16(수) 개최"처럼 물결·마감 없는 날짜는 행사일이라 잡지 않는다. "(12/1~)"처럼 끝이 없는 것도 제외.
-const MD = String.raw`(?:\d{2,4}\s*[./]\s*)?\d{1,2}\s*[./]\s*\d{1,2}\.?(?:\s*\([^)]{1,3}\))?(?:\s*\d{1,2}:\d{2})?`;
+const TAIL = String.raw`(?:\s*\([^)]{1,3}\))?(?:\s*\d{1,2}:\d{2})?`;
+const MD = String.raw`(?:\d{2,4}\s*[./]\s*)?\d{1,2}\s*[./]\s*\d{1,2}\.?${TAIL}`;
+const KMD = String.raw`(?:\d{2,4}\s*년\s*)?\d{1,2}\s*월\s*\d{1,2}\s*일${TAIL}`;
+const DATE = `(?:${MD}|${KMD})`;
 const DEADLINE_RES = [
-  new RegExp(String.raw`(?:${MD}\s*)?[~～]\s*${MD}`),
-  new RegExp(String.raw`${MD}\s*마감`),
+  new RegExp(String.raw`(?:${DATE}\s*)?[~～]\s*${DATE}`),
+  new RegExp(String.raw`${DATE}\s*마감`),
 ];
 
 function extractDeadline(title) {
@@ -21,6 +25,36 @@ function extractDeadline(title) {
     if (m) return m[0].replace(/\s+/g, ' ').trim();
   }
   return null;
+}
+
+// 마감 표기 원문 -> 마감 시각(Date, 한국시간). 읽을 수 없으면 null.
+// - 기간이면 끝 날짜("11/26~12/09" -> 12/09)
+// - 연도가 없으면 게시일의 연도. 단, 게시월보다 석 달 이상 앞선 달이면 다음 해(12월 게시 "1/15 마감" -> 다음 해 1/15)
+// - 두 자리 연도는 20xx
+// - 시각이 있으면 그 시각, 날짜만 있으면 그날 23:59:59
+const DATE_PARTS = /(?:(\d{2,4})\s*[./년]\s*)?(\d{1,2})\s*[./월]\s*(\d{1,2})\s*일?\.?(?:\s*\([^)]{1,3}\))?(?:\s*(\d{1,2}):(\d{2}))?/;
+function parseDeadline(raw, postedAt) {
+  if (!raw || !postedAt) return null;
+  const end = raw.split(/[~～]/).pop().replace(/마감/, '').trim();
+  const m = end.match(DATE_PARTS);
+  if (!m) return null;
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  const posted = new Date(new Date(postedAt).getTime() + 9 * 3600 * 1000); // KST 달력
+  let year;
+  if (m[1]) year = m[1].length === 2 ? 2000 + Number(m[1]) : Number(m[1]);
+  else {
+    year = posted.getUTCFullYear();
+    if (posted.getUTCMonth() + 1 - month >= 3) year += 1;
+  }
+  const hh = m[4] !== undefined ? Number(m[4]) : 23;
+  const mi = m[5] !== undefined ? Number(m[5]) : 59;
+  const ss = m[4] !== undefined ? 0 : 59;
+  if (month < 1 || month > 12 || day < 1 || day > 31 || hh > 23 || mi > 59) return null;
+  const utc = Date.UTC(year, month - 1, day, hh - 9, mi, ss);
+  const check = new Date(utc + 9 * 3600 * 1000);
+  if (check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day) return null; // 2/30 같은 날짜
+  return new Date(utc);
 }
 
 // "YYYY-MM-DD" 또는 "YYYY-MM-DD HH:mm:ss" -> 한국시간 기준 Date(시각 없으면 자정)
@@ -59,6 +93,7 @@ function normalizeNotice(sourceId, raw, { allowedHosts, bodyText, now = new Date
     deadlineRaw: extractDeadline(title),
     crawledAt: now,
   };
+  doc.deadline = parseDeadline(doc.deadlineRaw, date);
 
   if (bodyText !== undefined) {
     const plain = (bodyText || '').replace(EMAIL_RE, '[이메일 생략]');
@@ -73,4 +108,4 @@ function normalizeNotice(sourceId, raw, { allowedHosts, bodyText, now = new Date
   return doc;
 }
 
-module.exports = { normalizeNotice, extractDeadline, parseKstDate };
+module.exports = { normalizeNotice, extractDeadline, parseDeadline, parseKstDate };

@@ -182,12 +182,15 @@ function scoreNotice(notice, { keywords = [], bookmarkTagSets = [], subscription
 }
 
 // 후보 → 상위 추천. candidates: [{ id, title, body, tags, date, source }]
-// 북마크한 공지 제외, 내용 신호가 있는 후보만, 점수↓ → 게시일↓ → ID↓. 부족해도 억지로 채우지 않는다.
+// 마감(deadline)이 지난 공지는 추천하지 않는다(spec F-08 마감 표기 처리).
+const isClosed = (n, now) => Boolean(n.deadline) && new Date(n.deadline).getTime() < now.getTime();
+
+// 북마크한 공지·마감 지난 공지 제외, 내용 신호가 있는 후보만, 점수↓ → 게시일↓ → ID↓. 부족해도 억지로 채우지 않는다.
 function recommend(candidates, { keywords = [], bookmarkTagSets = [], subscriptions = [], bookmarkedIds = new Set(), now = new Date(), limit = LIMIT } = {}) {
   const tagSets = usableTagSets(bookmarkTagSets);
   if (keywords.length === 0 && tagSets.length === 0) return []; // 내용 신호 없음 → 호출한 쪽에서 최근 공지로 대체
   return candidates
-    .filter((n) => !bookmarkedIds.has(String(n.id)))
+    .filter((n) => !bookmarkedIds.has(String(n.id)) && !isClosed(n, now))
     .map((n) => ({ notice: n, ...scoreNotice(n, { keywords, bookmarkTagSets: tagSets, subscriptions, now }) }))
     .filter((r) => r.hasContentSignal)
     .sort(
@@ -200,4 +203,4 @@ function recommend(candidates, { keywords = [], bookmarkTagSets = [], subscripti
     .map(({ notice, score, breakdown, reasons }) => ({ notice, score: round(score), breakdown, reasons }));
 }
 
-module.exports = { WEIGHTS, WEAK_WORDS, RECENT_DAYS, LIMIT, relatedWords, keywordScore, jaccard, bookmarkScore, recencyScore, subscriptionScore, scoreNotice, recommend };
+module.exports = { isClosed, WEIGHTS, WEAK_WORDS, RECENT_DAYS, LIMIT, relatedWords, keywordScore, jaccard, bookmarkScore, recencyScore, subscriptionScore, scoreNotice, recommend };

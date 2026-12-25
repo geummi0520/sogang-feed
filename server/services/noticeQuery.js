@@ -84,6 +84,7 @@ function toListItem(doc, { sourceNames, now = new Date(), bookmarkedIds = null }
     isNew: now.getTime() - doc.date.getTime() < NEW_WINDOW_MS && doc.date.getTime() <= now.getTime(),
     bookmarked: bookmarkedIds ? bookmarkedIds.has(String(doc._id)) : false,
     deadlineRaw: doc.deadlineRaw ?? null,
+    deadline: doc.deadline ? new Date(doc.deadline).toISOString() : null,
     tags: doc.tags || [],
   };
 }
