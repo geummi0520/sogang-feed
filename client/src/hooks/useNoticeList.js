@@ -15,7 +15,7 @@ const EMPTY = { items: [], total: 0, page: 0, hasMore: false, subscriptionsEmpty
 // appendedFrom: 더 보기로 새로 붙은 항목의 시작 위치(그 항목들만 살짝 페이드인). 목록을 새로 받으면 null.
 const BASE = { error: null, moreStatus: 'idle', refreshing: false, appendedFrom: null };
 
-export function useNoticeList(params) {
+export function useNoticeList(params, { enabled = true } = {}) {
   const key = JSON.stringify(params);
   // 스크롤 복원은 이 화면에 처음 들어왔을 때(상세에서 돌아온 경우)의 조건에만 적용한다.
   // 필터를 바꿔 예전 조건으로 돌아갔을 때 옛 스크롤 위치로 튀지 않게 하기 위함.
@@ -47,13 +47,15 @@ export function useNoticeList(params) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
+  // enabled가 false인 동안(로그인 상태 확인 중)은 요청하지 않는다 → 기본 탭이 정해진 뒤 한 번만 불러온다
   useEffect(() => {
+    if (!enabled) return;
     const hit = cache.get(key);
     if (hit) setState({ ...hit, ...BASE, status: 'ready' });
     else reload();
     return () => loadCtrl.current?.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+  }, [key, enabled]);
 
   const loadMore = useCallback(() => {
     if (state.moreStatus === 'loading' || state.refreshing || !state.hasMore) return;

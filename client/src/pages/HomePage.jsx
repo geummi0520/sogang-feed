@@ -8,7 +8,6 @@ import ScrollTopButton from '../components/ScrollTopButton';
 import { LoginBanner, ReminderSlot, RecommendSlot } from '../components/Placeholders';
 import { useSources } from '../hooks/useSources';
 import { useAuth } from '../context/AuthContext';
-import { useBookmarks } from '../context/BookmarkContext';
 import { useNoticeList, saveScroll } from '../hooks/useNoticeList';
 import { DEFAULT_PERIOD, PERIODS } from '../utils/format';
 import { scrollToElement, scrollToTop } from '../utils/scroll';
@@ -27,11 +26,11 @@ export default function HomePage() {
 
   const { sources, status: sourcesStatus } = useSources();
   const { status: authStatus, me } = useAuth();
-  const { notify } = useBookmarks();
-  // 내 피드(F-04)는 로그인 사용자만. 비로그인이면 전체 공지로 보여준다(URL은 그대로).
-  const feed = params.get('feed') === 'subscribed' && authStatus !== 'guest' ? 'subscribed' : 'all';
+  // 내 피드(F-04)는 로그인 사용자의 기본 탭(?feed=all이면 전체 공지). 비로그인은 전체 공지만.
+  // 로그인 상태를 확인하는 동안은 목록을 요청하지 않는다(전체 → 내 피드로 두 번 불러오며 깜빡이지 않게).
+  const feed = authStatus !== 'guest' && params.get('feed') !== 'all' ? 'subscribed' : 'all';
   const listParams = useMemo(() => ({ q, sources: selected, period, feed }), [q, selected, period, feed]);
-  const list = useNoticeList(listParams);
+  const list = useNoticeList(listParams, { enabled: authStatus !== 'loading' });
 
   function update(fn) {
     const next = new URLSearchParams(params);
@@ -42,18 +41,15 @@ export default function HomePage() {
   const toggle = (id) => setSelected(selected.includes(id) ? selected.filter((s) => s !== id) : [...selected, id]);
   const setPeriod = (v) => update((p) => (v === DEFAULT_PERIOD ? p.delete('period') : p.set('period', v)));
   const setFeed = (v) => {
-    if (v === 'subscribed' && authStatus !== 'user') {
-      notify('login', '내 피드는 로그인 후 볼 수 있어요.');
-      return;
-    }
+    if (v === feed || (v === 'subscribed' && authStatus !== 'user')) return;
     update((p) => {
       if (v === 'subscribed') {
-        p.set('feed', 'subscribed');
+        p.delete('feed');
         // 구독하지 않은 게시판이 선택돼 있으면 빼서 빈 결과가 되지 않게
         const keep = selected.filter((id) => me?.subscriptions.includes(id));
         if (keep.length) p.set('sources', keep.join(','));
         else p.delete('sources');
-      } else p.delete('feed');
+      } else p.set('feed', 'all');
     });
     scrollToTop();
   };
@@ -113,7 +109,7 @@ export default function HomePage() {
         {!q && authStatus === 'guest' && <LoginBanner />}
         {!q && authStatus === 'user' && <ReminderSlot />}
         <FilterChips {...chipProps} />
-        <NoticeList ref={listRef} list={list} query={q} period={period} onAllPeriod={() => setPeriod('all')} feed={feed} onFeed={setFeed} />
+        <NoticeList ref={listRef} list={list} query={q} period={period} onAllPeriod={() => setPeriod('all')} feed={feed} onFeed={setFeed} loggedIn={authStatus === 'user'} />
       </div>
       <div className="home-right">
         {!q && <RecommendSlot loggedIn={authStatus === 'user'} />}

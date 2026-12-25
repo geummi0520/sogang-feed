@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import NoticeCard from './NoticeCard';
+import FeedTabs from './FeedTabs';
 import { ChevronDown, SearchIcon } from './Icons';
 import { periodLabel } from '../utils/format';
 
@@ -18,7 +19,7 @@ function Skeleton() {
 }
 
 // 로딩 / 오류 / 결과 없음 / 목록 상태를 구분해서 보여준다(F-05).
-export default function NoticeList({ ref, list, query, period, onAllPeriod, feed = 'all', onFeed }) {
+export default function NoticeList({ ref, list, query, period, onAllPeriod, feed, onFeed, loggedIn }) {
   const { status, items, total, hasMore, moreStatus, error, loadMore, reload, refreshing, appendedFrom, subscriptionsEmpty } = list;
   const searching = Boolean(query);
   const meta =
@@ -31,14 +32,7 @@ export default function NoticeList({ ref, list, query, period, onAllPeriod, feed
   return (
     <section ref={ref} className="card list-card" aria-busy={status === 'loading' || refreshing}>
       <div className="card-head">
-        <div className="feed-tabs" role="tablist" aria-label="피드">
-          <button type="button" role="tab" aria-selected={feed === 'all'} className={feed === 'all' ? 'is-active' : ''} onClick={() => onFeed?.('all')}>
-            {searching ? '전체 검색' : '전체 공지'}
-          </button>
-          <button type="button" role="tab" aria-selected={feed === 'subscribed'} className={feed === 'subscribed' ? 'is-active' : ''} onClick={() => onFeed?.('subscribed')}>
-            내 피드
-          </button>
-        </div>
+        <FeedTabs feed={feed} onFeed={onFeed} loggedIn={loggedIn} searching={searching} />
         <span className="card-meta">{meta}</span>
       </div>
 
